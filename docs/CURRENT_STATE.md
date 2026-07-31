@@ -6,8 +6,8 @@
 
 ## Active goal
 
-Goal 1 — Centauri Carbon read-only integration (underway; Stage 1 normalization
-checkpoint only).
+Goal 1 — Centauri Carbon read-only integration (underway; Stage 2 synthetic
+observation assembly checkpoint).
 
 ## Implemented
 
@@ -15,8 +15,10 @@ checkpoint only).
 - Normalized printer snapshot types
 - Deterministic simulated Centauri Carbon with four-slot CANVAS fixture
 - Pure normalization of already-received SDCP v3 status and attribute payloads
+- Immutable session-isolated assembly of synthetic SDCP observations with
+  caller-driven freshness evaluation
 - Synthetic coverage for payload placement, state, telemetry, identity, and
-  read-only safety gates
+  read-only safety gates, plus ordering, reconnect, retention, and recovery
 - Read-only HTTP endpoint and browser dashboard
 - Raspberry Pi ARM64 container and deployment contract
 
@@ -30,6 +32,6 @@ checkpoint only).
 
 ## Next gate
 
-Review the Goal 1 Stage 1 normalization contract and fixtures. Discovery,
-transport, pairing, and any physical-printer validation remain separate future
-gates.
+Review the Goal 1 Stage 2 assembly contract and synthetic replay tests.
+Discovery, transport, owner pairing, and physical-printer validation remain
+separate future gates.

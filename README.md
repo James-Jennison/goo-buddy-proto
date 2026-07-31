@@ -16,16 +16,18 @@ No cloud account is required.
 ## Project status
 
 Goal 0 established the architecture and simulator checkpoint. Goal 1 is now
-underway with a bounded, read-only SDCP v3 normalization checkpoint. The current
-tree contains:
+underway with bounded, read-only SDCP v3 normalization and synthetic observation
+assembly checkpoints. The current tree contains:
 
 - a normalized, protocol-neutral printer snapshot contract;
 - a deterministic Centauri Carbon simulator;
 - pure normalization of already-received synthetic SDCP status and attributes;
+- immutable, session-isolated synthetic observation assembly and explicit
+  freshness evaluation;
 - a read-only HTTP API;
 - a minimal browser dashboard; and
-- tests that prove simulator and SDCP normalization surfaces cannot invoke
-  printer controls.
+- tests that prove simulator, SDCP normalization, and observation assembly
+  surfaces cannot invoke printer controls.
 
 Goal 1 is not complete. Goo Buddy still does **not** discover, connect to, or
 control a physical printer.
@@ -66,6 +68,7 @@ development build to the public internet.
 - [Compatibility contract](docs/COMPATIBILITY.md)
 - [Safety model](docs/SAFETY.md)
 - [SDCP v3 read-only normalization contract](docs/SDCP_READ_ONLY.md)
+- [SDCP synthetic observation assembly contract](docs/SDCP_OBSERVATION_ASSEMBLY.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Current state](docs/CURRENT_STATE.md)
 
