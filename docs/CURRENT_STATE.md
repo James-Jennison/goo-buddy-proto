@@ -6,8 +6,8 @@
 
 ## Active goal
 
-Goal 1 — Centauri Carbon read-only integration (underway; Stage 6 synthetic
-loopback WebSocket transport and reconnect checkpoint).
+Goal 1 — Centauri Carbon read-only integration (underway; Stage 7 pure
+single-source configuration, authorization, and lifecycle checkpoint).
 
 ## Implemented
 
@@ -22,6 +22,9 @@ loopback WebSocket transport and reconnect checkpoint).
 - Explicitly started/stopped read-only SDCP WebSocket transport restricted to
   canonical literal-loopback endpoints, with bounded frame/message sizes and
   deterministic reconnect policy
+- Pure, versioned single-source SDCP configuration and authorization lifecycle
+  with strict RFC1918 policy, exact SHA-256 confirmation binding, redacted
+  projections, and durable-evidence boot eligibility
 - Existing loopback printer API projected through the simulator dashboard
   source, with the response envelope and safety headers preserved
 - Responsive appliance dashboard with compact capability-backed cards,
@@ -43,6 +46,8 @@ loopback WebSocket transport and reconnect checkpoint).
 - Physical printer discovery or connection
 - Production SDCP transport wiring, configured printer-LAN endpoints, and any
   MQTT, Moonraker, or serial transport
+- Configuration persistence, owner authentication, endpoint activation, and
+  automatic production reconnect
 - UDP discovery and every SDCP request or command builder
 - Console commands, macros, configuration editing, update operations, or
   fabricated Klipper/Moonraker data
@@ -52,7 +57,8 @@ loopback WebSocket transport and reconnect checkpoint).
 
 ## Next gate
 
-Review the Goal 1 Stage 6 loopback-only transport, endpoint policy, inbound
-limits, outbound prohibition, reconnect/session isolation, and cleanup evidence.
-Discovery, production source wiring, owner pairing, physical-printer validation,
-and any control surface remain separate future gates.
+Review the Goal 1 Stage 7 single-source schema, RFC1918 policy, canonical digest,
+confirmation lifecycle, redaction, transition table, and pure boot decision.
+Persistence, owner authentication, discovery, production source wiring,
+endpoint activation, physical-printer validation, and every control surface
+remain separate future gates.

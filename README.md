@@ -19,7 +19,8 @@ Goal 0 established the architecture and simulator checkpoint. Goal 1 is now
 underway with bounded, read-only SDCP v3 normalization, synthetic observation
 assembly, protocol-neutral dashboard-source adapters, and a simulator-only API
 and responsive dashboard, plus a synthetic-loopback-only WebSocket transport
-boundary. The current tree contains:
+boundary and a pure future-source authorization contract. The current tree
+contains:
 
 - a normalized, protocol-neutral printer snapshot contract;
 - a deterministic Centauri Carbon simulator;
@@ -35,7 +36,10 @@ boundary. The current tree contains:
   all source states;
 - an explicitly started and stopped read-only SDCP WebSocket receiver with
   deterministic reconnect tests against ephemeral `127.0.0.1` fixtures, not
-  wired into production; and
+  wired into production;
+- a deterministic, versioned single-source configuration and owner-confirmation
+  lifecycle with RFC1918 policy, digest binding, redacted views, and pure boot
+  eligibility, with no storage or activation; and
 - tests that prove simulator, SDCP normalization, observation assembly, and
   transport/dashboard/API surfaces cannot invoke printer controls.
 
@@ -84,6 +88,7 @@ development build to the public internet.
 - [SDCP v3 read-only normalization contract](docs/SDCP_READ_ONLY.md)
 - [SDCP synthetic observation assembly contract](docs/SDCP_OBSERVATION_ASSEMBLY.md)
 - [SDCP WebSocket transport and reconnect contract](docs/SDCP_WEBSOCKET_TRANSPORT.md)
+- [SDCP source configuration and authorization contract](docs/SDCP_SOURCE_AUTHORIZATION.md)
 - [Read-only dashboard source adapter contract](docs/DASHBOARD_SOURCE_ADAPTERS.md)
 - [Read-only dashboard design contract](docs/DASHBOARD_DESIGN.md)
 - [Roadmap](docs/ROADMAP.md)
