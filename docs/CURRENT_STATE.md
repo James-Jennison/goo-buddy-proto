@@ -6,8 +6,8 @@
 
 ## Active goal
 
-Goal 1 — Centauri Carbon read-only integration (underway; Stage 5 responsive
-read-only dashboard checkpoint).
+Goal 1 — Centauri Carbon read-only integration (underway; Stage 6 synthetic
+loopback WebSocket transport and reconnect checkpoint).
 
 ## Implemented
 
@@ -19,6 +19,9 @@ read-only dashboard checkpoint).
   caller-driven freshness evaluation
 - Protocol-neutral, defensive dashboard-source views over the deterministic
   simulator and synthetic SDCP observation assembler
+- Explicitly started/stopped read-only SDCP WebSocket transport restricted to
+  canonical literal-loopback endpoints, with bounded frame/message sizes and
+  deterministic reconnect policy
 - Existing loopback printer API projected through the simulator dashboard
   source, with the response envelope and safety headers preserved
 - Responsive appliance dashboard with compact capability-backed cards,
@@ -38,7 +41,9 @@ read-only dashboard checkpoint).
 ## Explicitly absent
 
 - Physical printer discovery or connection
-- SDCP, MQTT, Moonraker, or serial transports and request builders
+- Production SDCP transport wiring, configured printer-LAN endpoints, and any
+  MQTT, Moonraker, or serial transport
+- UDP discovery and every SDCP request or command builder
 - Console commands, macros, configuration editing, update operations, or
   fabricated Klipper/Moonraker data
 - Printer mutation commands
@@ -47,7 +52,7 @@ read-only dashboard checkpoint).
 
 ## Next gate
 
-Review the Goal 1 Stage 5 responsive dashboard, renderer state coverage,
-accessibility, and viewport behavior. Discovery, printer transport, owner
-pairing, physical-printer validation, and any control surface remain separate
-future gates.
+Review the Goal 1 Stage 6 loopback-only transport, endpoint policy, inbound
+limits, outbound prohibition, reconnect/session isolation, and cleanup evidence.
+Discovery, production source wiring, owner pairing, physical-printer validation,
+and any control surface remain separate future gates.

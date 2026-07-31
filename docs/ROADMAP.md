@@ -14,7 +14,8 @@
 - First-run owner pairing and authenticated LAN access
 - Stable local hostname discovery
 - UDP discovery with manual-IP fallback
-- SDCP v3 WebSocket connection and reconnect state machine
+- SDCP v3 WebSocket connection and reconnect state machine (synthetic-loopback
+  boundary implemented; production wiring and physical validation deferred)
 - Defensive status/attribute normalization
 - Read-only job, temperature, fan, light, storage, and capability display
 - Synthetic and sanitized replay tests

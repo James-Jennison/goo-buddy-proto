@@ -18,7 +18,8 @@ No cloud account is required.
 Goal 0 established the architecture and simulator checkpoint. Goal 1 is now
 underway with bounded, read-only SDCP v3 normalization, synthetic observation
 assembly, protocol-neutral dashboard-source adapters, and a simulator-only API
-and responsive dashboard checkpoint. The current tree contains:
+and responsive dashboard, plus a synthetic-loopback-only WebSocket transport
+boundary. The current tree contains:
 
 - a normalized, protocol-neutral printer snapshot contract;
 - a deterministic Centauri Carbon simulator;
@@ -31,9 +32,12 @@ and responsive dashboard checkpoint. The current tree contains:
   deterministic simulator;
 - a responsive, appliance-style browser dashboard that distinguishes current
   and last-known data, exposes only capability-backed cards, and safely renders
-  all source states; and
+  all source states;
+- an explicitly started and stopped read-only SDCP WebSocket receiver with
+  deterministic reconnect tests against ephemeral `127.0.0.1` fixtures, not
+  wired into production; and
 - tests that prove simulator, SDCP normalization, observation assembly, and
-  dashboard/API surfaces cannot invoke printer controls.
+  transport/dashboard/API surfaces cannot invoke printer controls.
 
 Goal 1 is not complete. Goo Buddy still does **not** discover, connect to, or
 control a physical printer.
@@ -79,6 +83,7 @@ development build to the public internet.
 - [Safety model](docs/SAFETY.md)
 - [SDCP v3 read-only normalization contract](docs/SDCP_READ_ONLY.md)
 - [SDCP synthetic observation assembly contract](docs/SDCP_OBSERVATION_ASSEMBLY.md)
+- [SDCP WebSocket transport and reconnect contract](docs/SDCP_WEBSOCKET_TRANSPORT.md)
 - [Read-only dashboard source adapter contract](docs/DASHBOARD_SOURCE_ADAPTERS.md)
 - [Read-only dashboard design contract](docs/DASHBOARD_DESIGN.md)
 - [Roadmap](docs/ROADMAP.md)
