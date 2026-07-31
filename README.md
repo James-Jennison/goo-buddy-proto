@@ -17,8 +17,8 @@ No cloud account is required.
 
 Goal 0 established the architecture and simulator checkpoint. Goal 1 is now
 underway with bounded, read-only SDCP v3 normalization, synthetic observation
-assembly, and protocol-neutral dashboard-source adapter checkpoints. The
-current tree contains:
+assembly, protocol-neutral dashboard-source adapters, and a simulator-only API
+projection checkpoint. The current tree contains:
 
 - a normalized, protocol-neutral printer snapshot contract;
 - a deterministic Centauri Carbon simulator;
@@ -27,10 +27,12 @@ current tree contains:
   freshness evaluation;
 - defensive, protocol-neutral dashboard views over the simulator and synthetic
   SDCP observations;
-- a read-only HTTP API;
-- a minimal browser dashboard; and
+- a read-only loopback HTTP API that returns dashboard-source views from the
+  deterministic simulator;
+- a minimal browser dashboard that distinguishes connection and freshness state
+  and renders only current ready snapshots; and
 - tests that prove simulator, SDCP normalization, observation assembly, and
-  dashboard-source surfaces cannot invoke printer controls.
+  dashboard/API surfaces cannot invoke printer controls.
 
 Goal 1 is not complete. Goo Buddy still does **not** discover, connect to, or
 control a physical printer.

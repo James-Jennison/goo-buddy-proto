@@ -6,8 +6,8 @@
 
 ## Active goal
 
-Goal 1 — Centauri Carbon read-only integration (underway; Stage 3 synthetic
-dashboard-source adapter checkpoint).
+Goal 1 — Centauri Carbon read-only integration (underway; Stage 4 simulator API
+and browser projection checkpoint).
 
 ## Implemented
 
@@ -19,9 +19,13 @@ dashboard-source adapter checkpoint).
   caller-driven freshness evaluation
 - Protocol-neutral, defensive dashboard-source views over the deterministic
   simulator and synthetic SDCP observation assembler
+- Existing loopback printer API projected through the simulator dashboard
+  source, with the response envelope and safety headers preserved
+- Minimal browser consumer gated on ready, connected, fresh current snapshots
+  and using DOM-safe dynamic text rendering
 - Synthetic coverage for payload placement, state, telemetry, identity, and
   read-only safety gates, plus ordering, reconnect, retention, recovery, and
-  dashboard state projection
+  dashboard state and HTTP projection
 - Read-only HTTP endpoint and browser dashboard
 - Raspberry Pi ARM64 container and deployment contract
 
@@ -35,6 +39,7 @@ dashboard-source adapter checkpoint).
 
 ## Next gate
 
-Review the Goal 1 Stage 3 dashboard-source boundary and synthetic projection
-tests. Production-dashboard wiring, discovery, transport, owner pairing, and
-physical-printer validation remain separate future gates.
+Review the Goal 1 Stage 4 simulator API projection, browser current-versus-
+retained handling, and dynamic-content safety tests. Discovery, printer
+transport, owner pairing, visual redesign, and physical-printer validation
+remain separate future gates.

@@ -1,12 +1,13 @@
 # Read-only dashboard source adapters
 
 Goal 1, Stage 3 defines a small protocol-neutral boundary between read-only
-printer drivers and future Goo Buddy dashboards. Dashboard code can consume one
+printer drivers and Goo Buddy dashboards. Dashboard code can consume one
 `DashboardSourceView` without knowing whether normalized data came from the
 deterministic simulator or from synthetic SDCP observation replay.
 
-This checkpoint does not wire or redesign the production dashboard. It also
-does not receive data from a printer.
+Goal 1, Stage 4 wires only the existing loopback API and minimal browser
+dashboard to that boundary using the deterministic simulator. It does not
+redesign the dashboard or receive data from a printer.
 
 ## Shared view
 
@@ -69,9 +70,52 @@ fixture. The SDCP adapter preserves the Stage 1 boundary: advertised CANVAS has
 an empty slot list, and undocumented `CurrentTicks`/`TotalTicks` provide only a
 dimensionless progress ratio, never elapsed or remaining seconds.
 
+## Simulator API projection
+
+`GET /api/v1/printers` preserves the existing top-level response envelope and
+returns one simulator-backed dashboard view:
+
+```json
+{
+  "printers": [
+    {
+      "localPrinterId": "sim-cc1-0001",
+      "driverId": "simulated.centauri-v1",
+      "phase": "ready",
+      "connectionState": "connected",
+      "freshnessState": "fresh",
+      "displayName": "Workshop Centauri",
+      "model": "Centauri Carbon",
+      "firmware": "SIMULATED-OpenCentauri",
+      "capabilities": [],
+      "lastObservationAt": "2026-07-31T12:00:00.000Z",
+      "summarySource": "current",
+      "currentSnapshot": {}
+    }
+  ]
+}
+```
+
+The abbreviated empty arrays and objects above identify field placement rather
+than the complete deterministic fixture. The simulator view is always `ready`,
+so `currentSnapshot` is present and `retainedSnapshot` is omitted. Snapshot-only
+fields such as printer state, temperatures, job details, and CANVAS slots remain
+nested under `currentSnapshot`; they are no longer duplicated at the view root.
+
+`GET /healthz`, the route names, JSON content type, `cache-control: no-store`,
+`x-content-type-options: nosniff`, and the `{ "error": "not_found" }` 404
+contract remain unchanged.
+
+The browser checks phase, connection, freshness, summary source, and
+`currentSnapshot` before displaying printer data. A retained snapshot is never
+substituted for current data. Dynamic values are assigned through DOM properties
+and `textContent`, not HTML strings.
+
 ## Exclusions
 
-Stage 3 adds no UDP, WebSocket, printer-facing HTTP, MQTT, serial, discovery,
-polling, connection, `M99999`, SDCP request or command builder, printer mutation,
-timer, implicit clock, persistence, environment read, raw-payload logging,
-address, credential, production-dashboard wiring, or physical-printer contact.
+Stages 3 and 4 add no UDP, WebSocket, printer-facing HTTP, MQTT, serial,
+discovery, polling, printer connection, `M99999`, SDCP request or command
+builder, printer mutation, timer, implicit clock, persistence, environment
+expansion, raw-payload logging, address, credential, or physical-printer
+contact. Stage 4 adds only the existing user-facing loopback HTTP projection and
+minimal browser consumption described above.
