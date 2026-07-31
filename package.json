@@ -1,0 +1,23 @@
+{
+  "name": "goo-buddy",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Self-hosted companion for Elegoo FDM printers",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "check": "tsc -p tsconfig.json --noEmit",
+    "dev": "npm run build && node dist/server/index.js",
+    "start": "node dist/server/index.js",
+    "test": "npm run build && node --test dist/test/**/*.test.js"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.0"
+  }
+}
+
