@@ -46,6 +46,12 @@ export interface PrintJobSnapshot {
   remainingSeconds?: number;
 }
 
+export interface ToolheadPosition {
+  x: number;
+  y: number;
+  z: number;
+}
+
 export interface PrinterSnapshot {
   id: string;
   driverId: string;
@@ -60,6 +66,7 @@ export interface PrinterSnapshot {
     bed?: TemperatureReading;
     chamber?: TemperatureReading;
   };
+  toolheadPosition?: ToolheadPosition;
   job?: PrintJobSnapshot;
   multiMaterial?: MultiMaterialSnapshot;
 }
@@ -68,4 +75,3 @@ export interface ReadOnlyPrinterDriver {
   readonly id: string;
   snapshot(): Promise<PrinterSnapshot>;
 }
-

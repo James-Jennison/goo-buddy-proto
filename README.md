@@ -15,15 +15,20 @@ No cloud account is required.
 
 ## Project status
 
-Goal 0 is an architecture and simulator checkpoint. It contains:
+Goal 0 established the architecture and simulator checkpoint. Goal 1 is now
+underway with a bounded, read-only SDCP v3 normalization checkpoint. The current
+tree contains:
 
 - a normalized, protocol-neutral printer snapshot contract;
 - a deterministic Centauri Carbon simulator;
+- pure normalization of already-received synthetic SDCP status and attributes;
 - a read-only HTTP API;
 - a minimal browser dashboard; and
-- tests that prove simulator state cannot invoke printer controls.
+- tests that prove simulator and SDCP normalization surfaces cannot invoke
+  printer controls.
 
-It does **not** connect to or control a physical printer yet.
+Goal 1 is not complete. Goo Buddy still does **not** discover, connect to, or
+control a physical printer.
 
 ## Compatibility direction
 
@@ -60,6 +65,7 @@ development build to the public internet.
 - [Raspberry Pi deployment contract](docs/RASPBERRY_PI.md)
 - [Compatibility contract](docs/COMPATIBILITY.md)
 - [Safety model](docs/SAFETY.md)
+- [SDCP v3 read-only normalization contract](docs/SDCP_READ_ONLY.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Current state](docs/CURRENT_STATE.md)
 
