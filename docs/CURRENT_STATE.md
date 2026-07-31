@@ -6,8 +6,8 @@
 
 ## Active goal
 
-Goal 1 — Centauri Carbon read-only integration (underway; Stage 2 synthetic
-observation assembly checkpoint).
+Goal 1 — Centauri Carbon read-only integration (underway; Stage 3 synthetic
+dashboard-source adapter checkpoint).
 
 ## Implemented
 
@@ -17,8 +17,11 @@ observation assembly checkpoint).
 - Pure normalization of already-received SDCP v3 status and attribute payloads
 - Immutable session-isolated assembly of synthetic SDCP observations with
   caller-driven freshness evaluation
+- Protocol-neutral, defensive dashboard-source views over the deterministic
+  simulator and synthetic SDCP observation assembler
 - Synthetic coverage for payload placement, state, telemetry, identity, and
-  read-only safety gates, plus ordering, reconnect, retention, and recovery
+  read-only safety gates, plus ordering, reconnect, retention, recovery, and
+  dashboard state projection
 - Read-only HTTP endpoint and browser dashboard
 - Raspberry Pi ARM64 container and deployment contract
 
@@ -32,6 +35,6 @@ observation assembly checkpoint).
 
 ## Next gate
 
-Review the Goal 1 Stage 2 assembly contract and synthetic replay tests.
-Discovery, transport, owner pairing, and physical-printer validation remain
-separate future gates.
+Review the Goal 1 Stage 3 dashboard-source boundary and synthetic projection
+tests. Production-dashboard wiring, discovery, transport, owner pairing, and
+physical-printer validation remain separate future gates.
