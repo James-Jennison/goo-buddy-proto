@@ -26,7 +26,5 @@ M0 — Safe foundation and simulator.
 
 ## Next gate
 
-Establish the public GitHub repository, validate the ARM64 image on Raspberry Pi
-hardware, and begin an M1 design-only pairing/protocol fixture contract before
-any physical-printer connection.
-
+Validate the ARM64 image on Raspberry Pi hardware and begin an M1 design-only
+pairing/protocol fixture contract before any physical-printer connection.
