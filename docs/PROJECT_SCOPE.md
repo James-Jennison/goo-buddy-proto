@@ -36,7 +36,7 @@ Printer support is described through detected capabilities, including:
 
 Model names may select a candidate driver, but cannot grant a capability.
 
-## Non-goals for the initial milestones
+## Non-goals for the initial goals
 
 - public-internet exposure;
 - cloud accounts or telemetry;

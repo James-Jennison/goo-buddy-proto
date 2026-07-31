@@ -15,7 +15,7 @@ No cloud account is required.
 
 ## Project status
 
-Milestone 0 is an architecture and simulator checkpoint. It contains:
+Goal 0 is an architecture and simulator checkpoint. It contains:
 
 - a normalized, protocol-neutral printer snapshot contract;
 - a deterministic Centauri Carbon simulator;

@@ -4,7 +4,7 @@
 
 - Treat `docs/PROJECT_SCOPE.md`, `docs/SAFETY.md`, and `docs/CURRENT_STATE.md`
   as project contracts.
-- Never add live printer mutation commands in a read-only milestone.
+- Never add live printer mutation commands in a read-only goal.
 - Never commit printer serial numbers, MAC addresses, LAN addresses, access
   codes, credentials, packet captures, or user G-code.
 
@@ -20,7 +20,6 @@
 
 ## Git
 
-- Keep milestones bounded and independently reviewable.
+- Keep goals bounded and independently reviewable.
 - Do not push, publish a release, or enable physical-printer control without
   explicit approval.
-

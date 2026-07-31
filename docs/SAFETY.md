@@ -3,10 +3,10 @@
 Goo Buddy controls machinery containing heaters and moving components. Safety is
 a product requirement, not a UI enhancement.
 
-## Milestone gates
+## Goal gates
 
-1. Simulator-only milestones cannot open network connections to printer ports.
-2. The first physical-printer milestone is read-only.
+1. Simulator-only goals cannot open network connections to printer ports.
+2. The first physical-printer goal is read-only.
 3. Mutation support requires a separate command interface and explicit tests.
 4. Destructive or hazardous actions require confirmation bound to the exact
    printer, action, parameters, and a short expiry.
@@ -22,7 +22,7 @@ a product requirement, not a UI enhancement.
 
 ## Network boundary
 
-Development and the M0 container bind to `127.0.0.1`. Authenticated LAN mode
+Development and the Goal 0 container bind to `127.0.0.1`. Authenticated LAN mode
 requires first-run owner pairing, secure session cookies, CSRF protection, and
 rate limits before it may be enabled. Printer-facing connections and user-facing
 HTTP listeners remain separate trust boundaries. Direct public exposure is

@@ -4,9 +4,9 @@
 
 `0.0.0` — pre-release foundation
 
-## Active milestone
+## Active goal
 
-M0 — Safe foundation and simulator.
+Goal 0 — Safe foundation and simulator.
 
 ## Implemented
 
@@ -26,5 +26,5 @@ M0 — Safe foundation and simulator.
 
 ## Next gate
 
-Validate the ARM64 image on Raspberry Pi hardware and begin an M1 design-only
+Validate the ARM64 image on Raspberry Pi hardware and begin a Goal 1 design-only
 pairing/protocol fixture contract before any physical-printer connection.
