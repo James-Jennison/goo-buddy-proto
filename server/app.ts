@@ -51,6 +51,21 @@ export function createGooBuddyServer(): Server {
       return;
     }
 
+    if (request.method === "GET" && request.url === "/dashboard.js") {
+      respond(
+        response,
+        200,
+        "text/javascript; charset=utf-8",
+        await readFile(`${webRoot}/dashboard.js`, "utf8")
+      );
+      return;
+    }
+
+    if (request.method === "GET" && request.url === "/styles.css") {
+      respond(response, 200, "text/css; charset=utf-8", await readFile(`${webRoot}/styles.css`, "utf8"));
+      return;
+    }
+
     respond(response, 404, "application/json; charset=utf-8", JSON.stringify({ error: "not_found" }));
   });
 }

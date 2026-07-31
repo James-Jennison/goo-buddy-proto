@@ -18,7 +18,7 @@ No cloud account is required.
 Goal 0 established the architecture and simulator checkpoint. Goal 1 is now
 underway with bounded, read-only SDCP v3 normalization, synthetic observation
 assembly, protocol-neutral dashboard-source adapters, and a simulator-only API
-projection checkpoint. The current tree contains:
+and responsive dashboard checkpoint. The current tree contains:
 
 - a normalized, protocol-neutral printer snapshot contract;
 - a deterministic Centauri Carbon simulator;
@@ -29,8 +29,9 @@ projection checkpoint. The current tree contains:
   SDCP observations;
 - a read-only loopback HTTP API that returns dashboard-source views from the
   deterministic simulator;
-- a minimal browser dashboard that distinguishes connection and freshness state
-  and renders only current ready snapshots; and
+- a responsive, appliance-style browser dashboard that distinguishes current
+  and last-known data, exposes only capability-backed cards, and safely renders
+  all source states; and
 - tests that prove simulator, SDCP normalization, observation assembly, and
   dashboard/API surfaces cannot invoke printer controls.
 
@@ -41,15 +42,19 @@ control a physical printer.
 
 | Family | Planned driver | Initial status |
 | --- | --- | --- |
-| Centauri Carbon / OpenCentauri | SDCP v3 WebSocket + HTTP/MJPEG | First target |
+| Centauri Carbon, stock or OpenCentauri-patched | SDCP v3 WebSocket + HTTP/MJPEG | First target |
 | Centauri Carbon + CANVAS | SDCP capability extension | Contract included |
 | Centauri Carbon 2 / CANVAS | MQTT-era Centauri protocol | Planned |
-| Neptune 4 family | Moonraker | Planned |
-| OrangeStorm Giga | Moonraker | Planned |
+| Neptune 4 family | Moonraker when exposed | Planned |
+| OrangeStorm Giga | Moonraker when exposed | Planned |
+| COSMOS / full Klipper variants | Moonraker when exposed | Planned |
 | Neptune 3 and earlier | Companion/serial adapter | Research planned |
 
 Compatibility is capability-based. A printer without a camera, network stack,
 enclosure, or multi-material hardware will not advertise those features.
+Stock and OpenCentauri-patched original Centauri Carbon printers remain on the
+SDCP driver; they are not treated as standard Moonraker installations. Model
+names alone never imply Moonraker availability.
 
 ## Quick start
 
@@ -75,6 +80,7 @@ development build to the public internet.
 - [SDCP v3 read-only normalization contract](docs/SDCP_READ_ONLY.md)
 - [SDCP synthetic observation assembly contract](docs/SDCP_OBSERVATION_ASSEMBLY.md)
 - [Read-only dashboard source adapter contract](docs/DASHBOARD_SOURCE_ADAPTERS.md)
+- [Read-only dashboard design contract](docs/DASHBOARD_DESIGN.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Current state](docs/CURRENT_STATE.md)
 

@@ -6,8 +6,8 @@
 
 ## Active goal
 
-Goal 1 — Centauri Carbon read-only integration (underway; Stage 4 simulator API
-and browser projection checkpoint).
+Goal 1 — Centauri Carbon read-only integration (underway; Stage 5 responsive
+read-only dashboard checkpoint).
 
 ## Implemented
 
@@ -21,8 +21,14 @@ and browser projection checkpoint).
   simulator and synthetic SDCP observation assembler
 - Existing loopback printer API projected through the simulator dashboard
   source, with the response envelope and safety headers preserved
-- Minimal browser consumer gated on ready, connected, fresh current snapshots
-  and using DOM-safe dynamic text rendering
+- Responsive appliance dashboard with compact capability-backed cards,
+  collapsible navigation, explicit current-versus-last-known presentation, and
+  DOM-safe dynamic text rendering
+- Protocol-neutral driver/platform presentation derived from the dashboard
+  source driver ID, plus visibly unavailable planned Console and Machine
+  destinations for future capability-gated drivers
+- Deliberate loading, waiting, stale, disconnected, invalid, empty, and API-error
+  states with synthetic deterministic renderer coverage
 - Synthetic coverage for payload placement, state, telemetry, identity, and
   read-only safety gates, plus ordering, reconnect, retention, recovery, and
   dashboard state and HTTP projection
@@ -33,13 +39,15 @@ and browser projection checkpoint).
 
 - Physical printer discovery or connection
 - SDCP, MQTT, Moonraker, or serial transports and request builders
+- Console commands, macros, configuration editing, update operations, or
+  fabricated Klipper/Moonraker data
 - Printer mutation commands
 - Persistent storage
 - Authentication or LAN exposure (container remains loopback-only)
 
 ## Next gate
 
-Review the Goal 1 Stage 4 simulator API projection, browser current-versus-
-retained handling, and dynamic-content safety tests. Discovery, printer
-transport, owner pairing, visual redesign, and physical-printer validation
-remain separate future gates.
+Review the Goal 1 Stage 5 responsive dashboard, renderer state coverage,
+accessibility, and viewport behavior. Discovery, printer transport, owner
+pairing, physical-printer validation, and any control surface remain separate
+future gates.

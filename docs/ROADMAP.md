@@ -46,9 +46,14 @@
 
 ## Goal 6 — Broader Elegoo FDM support
 
-- Moonraker driver for Neptune 4, OrangeStorm Giga, and COSMOS
+- Capability-detected Moonraker driver for Neptune 4, OrangeStorm Giga, other
+  Moonraker-capable Elegoo printers, and COSMOS/full Klipper variants only when
+  Moonraker is actually exposed
 - Centauri Carbon 2 driver
 - Companion-host research and prototype for earlier Neptune generations
+
+Original Centauri Carbon printers using stock or OpenCentauri-patched firmware
+remain on the SDCP path. Marketing model names do not imply Moonraker support.
 
 ## Goal 7 — Operations
 

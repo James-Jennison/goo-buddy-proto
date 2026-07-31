@@ -113,22 +113,54 @@ test("health and not-found responses remain compatible", async () => {
   });
 });
 
-test("browser consumer gates current data and renders dynamic values without HTML strings", async () => {
+test("dashboard shell and local assets preserve accessibility and compatibility headers", async () => {
   await withServer(async (baseUrl) => {
-    const response = await fetch(`${baseUrl}/app.js`);
-    assert.equal(response.status, 200);
-    assertSafeHeaders(response, "text/javascript; charset=utf-8");
-    const script = await response.text();
+    const page = await fetch(`${baseUrl}/`);
+    assert.equal(page.status, 200);
+    assertSafeHeaders(page, "text/html; charset=utf-8");
+    const html = await page.text();
+    assert.match(html, /<aside[^>]+aria-label="Application navigation"/);
+    assert.match(html, /<nav[^>]+aria-label="Primary navigation"/);
+    assert.match(html, /<main[^>]+id="main-content"/);
+    assert.match(html, /aria-current="page"/);
+    assert.match(html, /aria-disabled="true"/);
+    assert.match(
+      html,
+      /<span class="nav-item is-disabled" data-destination="console" aria-disabled="true">/
+    );
+    assert.match(
+      html,
+      /<span class="nav-item is-disabled" data-destination="machine" aria-disabled="true">/
+    );
+    assert.match(html, /<span class="nav-label">Console<\/span>[\s\S]*?<span class="nav-future">Planned<\/span>/);
+    assert.match(html, /<span class="nav-label">Machine<\/span>[\s\S]*?<span class="nav-future">Planned<\/span>/);
+    assert.doesNotMatch(html, /<a[^>]*>[\s\S]*?(?:Console|Machine)[\s\S]*?<\/a>/);
+    assert.match(html, /aria-controls="primary-sidebar"/);
+    assert.match(html, /href="#main-content"/);
+    assert.doesNotMatch(html, /https?:\/\//);
 
-    assert.match(script, /const view = printers\[0\]/);
-    assert.match(script, /view\?\.phase === "ready"/);
-    assert.match(script, /view\.connectionState === "connected"/);
-    assert.match(script, /view\.freshnessState === "fresh"/);
-    assert.match(script, /view\.summarySource === "current"/);
-    assert.match(script, /const printer = view\.currentSnapshot/);
-    assert.match(script, /\.textContent = text/);
-    assert.doesNotMatch(script, /retainedSnapshot\s*\.\s*snapshot/);
-    assert.doesNotMatch(script, /\.(?:inner|outer)HTML|insertAdjacentHTML|document\.write/);
-    assert.doesNotMatch(script, /const printer = printers\[0\]/);
+    const assets = [
+      ["/app.js", "text/javascript; charset=utf-8"],
+      ["/dashboard.js", "text/javascript; charset=utf-8"],
+      ["/styles.css", "text/css; charset=utf-8"]
+    ] as const;
+    const bodies = new Map<string, string>();
+    for (const [path, contentType] of assets) {
+      const response = await fetch(`${baseUrl}${path}`);
+      assert.equal(response.status, 200);
+      assertSafeHeaders(response, contentType);
+      bodies.set(path, await response.text());
+    }
+
+    assert.match(bodies.get("/app.js") ?? "", /loadDashboardSource/);
+    assert.match(bodies.get("/app.js") ?? "", /renderDashboard/);
+    assert.match(bodies.get("/dashboard.js") ?? "", /view\.currentSnapshot/);
+    assert.match(bodies.get("/dashboard.js") ?? "", /view\.retainedSnapshot\.snapshot/);
+    assert.match(bodies.get("/styles.css") ?? "", /prefers-reduced-motion/);
+    assert.match(bodies.get("/styles.css") ?? "", /max-width: 900px/);
+    assert.doesNotMatch(
+      [...bodies.values()].join("\n"),
+      /\.(?:inner|outer)HTML|insertAdjacentHTML|document\.write/
+    );
   });
 });

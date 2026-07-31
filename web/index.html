@@ -3,35 +3,146 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Goo Buddy</title>
-    <style>
-      :root { color-scheme: dark; font-family: Inter, system-ui, sans-serif; background: #111517; color: #edf3f0; }
-      body { margin: 0; min-height: 100vh; background: radial-gradient(circle at top right, #18352d, #111517 42%); }
-      main { width: min(1040px, calc(100% - 32px)); margin: auto; padding: 32px 0 64px; }
-      header { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: 24px; }
-      h1 { margin: 0; font-size: clamp(2rem, 6vw, 4rem); letter-spacing: -.06em; }
-      .tagline, .muted { color: #9fb4ab; }
-      .badge { border: 1px solid #2f7059; background: #173d30; color: #8ce0bc; padding: 7px 11px; border-radius: 999px; font-size: .8rem; }
-      .card { background: #192023e8; border: 1px solid #2b373b; border-radius: 18px; padding: 22px; box-shadow: 0 18px 55px #0006; }
-      .row { display: flex; justify-content: space-between; gap: 16px; align-items: center; }
-      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-top: 18px; }
-      .metric { background: #111719; border: 1px solid #2a3639; border-radius: 13px; padding: 14px; }
-      .metric strong { display: block; margin-top: 5px; font-size: 1.4rem; }
-      progress { width: 100%; height: 12px; margin: 18px 0 5px; accent-color: #43c98e; }
-      .slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; }
-      .slot { border: 1px solid #354247; border-radius: 12px; padding: 12px; }
-      .swatch { width: 24px; height: 24px; border-radius: 50%; border: 2px solid #ffffff55; margin-bottom: 8px; }
-      footer { margin-top: 20px; color: #71847c; font-size: .8rem; }
-      @media (max-width: 560px) { header { align-items: start; flex-direction: column; } .slots { grid-template-columns: repeat(2, 1fr); } }
-    </style>
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0b1018" />
+    <title>Goo Buddy · Read-only printer dashboard</title>
+    <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
-    <main>
-      <header><div><h1>Goo Buddy</h1><div class="tagline">Your self-hosted companion for Elegoo FDM printers.</div></div><span class="badge">SIMULATOR · READ ONLY</span></header>
-      <section id="printer" class="card" aria-live="polite">Loading simulated printer…</section>
-      <footer>Independent community project. Not affiliated with, endorsed by, or sponsored by ELEGOO.</footer>
-    </main>
+    <a class="skip-link" href="#main-content">Skip to dashboard</a>
+
+    <div class="app-shell" id="app-shell" data-nav-collapsed="false" data-mobile-nav="closed">
+      <aside class="sidebar" id="primary-sidebar" aria-label="Application navigation">
+        <div class="brand-row">
+          <a class="brand" href="/" aria-label="Goo Buddy dashboard">
+            <span class="brand-mark" aria-hidden="true"><span></span></span>
+            <span class="brand-copy">
+              <strong>Goo Buddy</strong>
+              <small>Local printer companion</small>
+            </span>
+          </a>
+          <button
+            class="icon-button sidebar-collapse"
+            id="sidebar-toggle"
+            type="button"
+            aria-label="Collapse navigation"
+            aria-expanded="true"
+          >
+            <span aria-hidden="true">‹</span>
+          </button>
+        </div>
+
+        <nav class="primary-nav" aria-label="Primary navigation">
+          <a class="nav-item is-active" href="/" aria-current="page">
+            <span class="nav-icon" aria-hidden="true">▦</span>
+            <span class="nav-label">Dashboard</span>
+          </a>
+          <span class="nav-item is-disabled" aria-disabled="true">
+            <span class="nav-icon" aria-hidden="true">◫</span>
+            <span class="nav-label">Printers</span>
+            <span class="nav-future">Later</span>
+          </span>
+          <span class="nav-item is-disabled" data-destination="console" aria-disabled="true">
+            <span class="nav-icon" aria-hidden="true">›_</span>
+            <span class="nav-label">Console</span>
+            <span class="nav-future">Planned</span>
+          </span>
+          <span class="nav-item is-disabled" aria-disabled="true">
+            <span class="nav-icon" aria-hidden="true">▤</span>
+            <span class="nav-label">Files</span>
+            <span class="nav-future">Later</span>
+          </span>
+          <span class="nav-item is-disabled" aria-disabled="true">
+            <span class="nav-icon" aria-hidden="true">◷</span>
+            <span class="nav-label">History</span>
+            <span class="nav-future">Later</span>
+          </span>
+          <span class="nav-item is-disabled" aria-disabled="true">
+            <span class="nav-icon" aria-hidden="true">◉</span>
+            <span class="nav-label">CANVAS</span>
+            <span class="nav-future">Later</span>
+          </span>
+          <span class="nav-item is-disabled" data-destination="machine" aria-disabled="true">
+            <span class="nav-icon" aria-hidden="true">⌁</span>
+            <span class="nav-label">Machine</span>
+            <span class="nav-future">Planned</span>
+          </span>
+          <span class="nav-item is-disabled" aria-disabled="true">
+            <span class="nav-icon" aria-hidden="true">⚙</span>
+            <span class="nav-label">Settings</span>
+            <span class="nav-future">Later</span>
+          </span>
+        </nav>
+
+        <div class="sidebar-boundary">
+          <span class="boundary-dot" aria-hidden="true"></span>
+          <span class="sidebar-boundary-copy">
+            <strong>Simulator boundary</strong>
+            <small>No printer connection</small>
+          </span>
+        </div>
+      </aside>
+
+      <button class="nav-scrim" id="nav-scrim" type="button" aria-label="Close navigation" hidden></button>
+
+      <div class="workspace">
+        <header class="topbar">
+          <button
+            class="icon-button mobile-menu"
+            id="mobile-menu"
+            type="button"
+            aria-label="Open navigation"
+            aria-controls="primary-sidebar"
+            aria-expanded="false"
+          >
+            <span aria-hidden="true">☰</span>
+          </button>
+
+          <div class="topbar-location">
+            <span class="eyebrow">Workspace</span>
+            <strong>Dashboard</strong>
+          </div>
+
+          <div class="printer-selector" aria-label="Selected printer">
+            <span class="printer-indicator" aria-hidden="true"></span>
+            <span>
+              <small>Selected printer</small>
+              <strong id="selected-printer">Loading simulator…</strong>
+            </span>
+          </div>
+
+          <div class="topbar-status" aria-label="Source status">
+            <span class="status-pill" id="source-status" data-tone="waiting">Loading</span>
+            <span class="mode-pill"><span id="source-platform">Simulator</span> · Read only</span>
+          </div>
+        </header>
+
+        <main class="main-content" id="main-content" tabindex="-1">
+          <div class="page-heading">
+            <div>
+              <span class="eyebrow">Goal 1 · Stage 5</span>
+              <h1>Printer overview</h1>
+              <p>Dense, protocol-neutral status from the local read-only source.</p>
+            </div>
+            <span class="live-boundary"><span aria-hidden="true"></span>No live printer transport</span>
+          </div>
+
+          <section
+            class="dashboard-region"
+            id="dashboard-root"
+            aria-label="Printer dashboard"
+            aria-live="polite"
+            aria-busy="true"
+          ></section>
+        </main>
+
+        <footer class="app-footer">
+          <span>Goo Buddy pre-release foundation</span>
+          <span>Independent community project · Local-first</span>
+        </footer>
+      </div>
+    </div>
+
     <script type="module" src="/app.js"></script>
   </body>
 </html>
-
