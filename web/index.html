@@ -33,7 +33,7 @@
         </div>
 
         <nav class="primary-nav" aria-label="Primary navigation">
-          <a class="nav-item is-active" href="/" aria-current="page">
+          <a class="nav-item is-active" id="nav-dashboard" href="/" aria-current="page">
             <span class="nav-icon" aria-hidden="true">▦</span>
             <span class="nav-label">Dashboard</span>
           </a>
@@ -67,18 +67,18 @@
             <span class="nav-label">Machine</span>
             <span class="nav-future">Planned</span>
           </span>
-          <span class="nav-item is-disabled" aria-disabled="true">
+          <button class="nav-item nav-button" id="nav-settings" type="button">
             <span class="nav-icon" aria-hidden="true">⚙</span>
             <span class="nav-label">Settings</span>
-            <span class="nav-future">Later</span>
-          </span>
+            <span class="nav-future">Local</span>
+          </button>
         </nav>
 
         <div class="sidebar-boundary">
           <span class="boundary-dot" aria-hidden="true"></span>
           <span class="sidebar-boundary-copy">
-            <strong>Simulator boundary</strong>
-            <small>No printer connection</small>
+            <strong>Read-only boundary</strong>
+            <small>Simulator by default</small>
           </span>
         </div>
       </aside>
@@ -100,7 +100,7 @@
 
           <div class="topbar-location">
             <span class="eyebrow">Workspace</span>
-            <strong>Dashboard</strong>
+            <strong id="page-location">Dashboard</strong>
           </div>
 
           <div class="printer-selector" aria-label="Selected printer">
@@ -118,13 +118,14 @@
         </header>
 
         <main class="main-content" id="main-content" tabindex="-1">
+          <div id="dashboard-page">
           <div class="page-heading">
             <div>
-              <span class="eyebrow">Goal 1 · Stage 5</span>
+              <span class="eyebrow">Goal 1 · Read-only alpha</span>
               <h1>Printer overview</h1>
               <p>Dense, protocol-neutral status from the local read-only source.</p>
             </div>
-            <span class="live-boundary"><span aria-hidden="true"></span>No live printer transport</span>
+            <span class="live-boundary"><span aria-hidden="true"></span>Explicit source selection</span>
           </div>
 
           <section
@@ -134,6 +135,19 @@
             aria-live="polite"
             aria-busy="true"
           ></section>
+          </div>
+
+          <section id="settings-page" class="settings-page" aria-labelledby="settings-title" hidden>
+            <div class="page-heading">
+              <div>
+                <span class="eyebrow">Local owner setup</span>
+                <h1 id="settings-title">Read-only source settings</h1>
+                <p>Configure one authorized Centauri Carbon endpoint without enabling printer controls.</p>
+              </div>
+              <span class="live-boundary"><span aria-hidden="true"></span>Loopback only</span>
+            </div>
+            <div id="settings-root" class="settings-grid" aria-live="polite" aria-busy="true"></div>
+          </section>
         </main>
 
         <footer class="app-footer">

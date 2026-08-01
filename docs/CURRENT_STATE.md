@@ -6,8 +6,8 @@
 
 ## Active goal
 
-Goal 1 — Centauri Carbon read-only integration (underway; Stage 7 pure
-single-source configuration, authorization, and lifecycle checkpoint).
+Goal 1 — Centauri Carbon read-only integration (first loopback-only alpha
+vertical slice implemented; physical validation remains gated).
 
 ## Implemented
 
@@ -25,6 +25,17 @@ single-source configuration, authorization, and lifecycle checkpoint).
 - Pure, versioned single-source SDCP configuration and authorization lifecycle
   with strict RFC1918 policy, exact SHA-256 confirmation binding, redacted
   projections, and durable-evidence boot eligibility
+- Atomic versioned configuration persistence with `0700`/`0600` permissions,
+  fsync/rename writes, prior-version backup recovery, a fail-closed migration
+  boundary, and deterministic corruption quarantine
+- Protected loopback setup API and responsive Settings UI for one manual RFC1918
+  Centauri address, exact owner confirmation, enable/disable/revoke, recovery,
+  and explicit simulator or authorized-printer mode selection
+- Authorization-capability-gated production SDCP activation with no direct URL
+  input, plus fail-closed restart, edit, revocation, corruption, and durable
+  evidence handling
+- Live SDCP status/attributes projected through the existing normalizer,
+  assembler, adapter, printer API, and protocol-neutral dashboard
 - Existing loopback printer API projected through the simulator dashboard
   source, with the response envelope and safety headers preserved
 - Responsive appliance dashboard with compact capability-backed cards,
@@ -43,22 +54,21 @@ single-source configuration, authorization, and lifecycle checkpoint).
 
 ## Explicitly absent
 
-- Physical printer discovery or connection
-- Production SDCP transport wiring, configured printer-LAN endpoints, and any
-  MQTT, Moonraker, or serial transport
-- Configuration persistence, owner authentication, endpoint activation, and
-  automatic production reconnect
+- Physical printer discovery, contact, or validation
+- Owner authentication, pairing, or LAN dashboard exposure
+- MQTT, Moonraker, serial transport, or UDP discovery
 - UDP discovery and every SDCP request or command builder
 - Console commands, macros, configuration editing, update operations, or
   fabricated Klipper/Moonraker data
 - Printer mutation commands
-- Persistent storage
-- Authentication or LAN exposure (container remains loopback-only)
+- Printer controls, generic send/request APIs, and SDCP Cmd 0/Cmd 1 requests
+- Authenticated LAN exposure (Compose publishes only to host loopback)
 
 ## Next gate
 
-Review the Goal 1 Stage 7 single-source schema, RFC1918 policy, canonical digest,
-confirmation lifecycle, redaction, transition table, and pure boot decision.
-Persistence, owner authentication, discovery, production source wiring,
-endpoint activation, physical-printer validation, and every control surface
-remain separate future gates.
+Review the complete local alpha, its storage recovery behavior, loopback setup
+protection, authorization-only transport activation, live source state handling,
+clean shutdown, and ARM64 build evidence. The next separate gate is explicit,
+supervised physical read-only validation against one owner-approved redacted
+endpoint. Discovery, LAN authentication, releases, deployments, and every
+control surface remain future work.

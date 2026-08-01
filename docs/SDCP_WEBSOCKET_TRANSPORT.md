@@ -1,9 +1,9 @@
 # SDCP WebSocket transport and reconnect contract
 
-Goal 1, Stage 6 adds a bounded, read-only WebSocket receiver around the Stage 2
-observation assembler and Stage 3 dashboard-source adapter. It is validated only
-against synthetic servers bound to `127.0.0.1` on ephemeral ports. The production
-HTTP server and dashboard remain deterministic-simulator-only.
+Goal 1, Stage 6 established a bounded, read-only WebSocket receiver around the
+Stage 2 observation assembler and Stage 3 dashboard-source adapter. The first
+alpha retains that synthetic factory and adds a separate production factory
+that accepts only an opaque Stage 7 authorization activation.
 
 ## Dependency decision
 
@@ -55,9 +55,12 @@ other schemes, and other paths are rejected before a transport object is
 created. Redirect following is disabled. No proxy or custom connection agent is
 accepted or read from configuration or the environment.
 
-This is a synthetic execution policy, not a production printer endpoint policy.
-Discovery, configured LAN endpoints, and physical-printer validation require
-separate reviewed goals.
+This remains the synthetic execution policy. The production factory accepts no
+URL; it derives the exact `ws://<authorized-rfc1918>:3030/websocket` endpoint
+from an enabled authorization and matching durable evidence. Tests inject a
+connector to redirect that intended address to a loopback fixture. Production
+uses the normal connector. Discovery and physical validation remain separate
+gates.
 
 ## Inbound boundary
 
@@ -122,9 +125,9 @@ closes the prior session; reconnect cannot combine its observations with the new
 session and cannot report readiness until new same-session status and attributes
 arrive.
 
-## Stage exclusions
+## Alpha exclusions
 
-Stage 6 adds no production dashboard-source wiring, UDP discovery, public or LAN
-endpoint support, redirect, proxy, SDCP request builder, printer command,
-mutation, persistence, environment expansion, raw-frame logging, deployment, or
-physical-printer contact.
+The alpha adds authorization-gated source wiring and local configuration
+persistence. It adds no UDP discovery, public endpoint support, redirect, proxy,
+SDCP request builder, printer command, mutation, raw-frame logging, deployment,
+or physical-printer contact.

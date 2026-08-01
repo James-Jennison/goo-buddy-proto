@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import WebSocket from "ws";
+import WebSocket, { type ClientOptions } from "ws";
 import type { DashboardSource, DashboardSourceView } from "../shared/dashboard-source.js";
 import {
   createSdcpDashboardSource,
@@ -8,6 +8,10 @@ import {
   getDashboardSourceView,
   observeSdcpDashboardSource
 } from "./dashboard-source.js";
+import {
+  resolveAuthorizedSdcpActivationForTransport,
+  type AuthorizedSdcpActivation
+} from "./source-authorization.js";
 
 const DEFAULT_MAX_FRAME_BYTES = 64 * 1024;
 const DEFAULT_MAX_DECODED_MESSAGE_BYTES = 32 * 1024;
@@ -85,9 +89,8 @@ export interface SdcpWebSocketLimits {
   connectionTimeoutMs?: number;
 }
 
-export interface SdcpWebSocketTransportInput {
+interface SdcpWebSocketTransportBaseInput {
   localPrinterId: string;
-  endpoint: string;
   staleAfterMs: number;
   reconnect: SdcpReconnectPolicy;
   limits?: SdcpWebSocketLimits;
@@ -95,6 +98,22 @@ export interface SdcpWebSocketTransportInput {
   clock?: () => number;
   sessionIdFactory?: () => string;
   jitter?: () => number;
+  connector?: SdcpWebSocketConnector;
+}
+
+export interface SyntheticLoopbackSdcpWebSocketTransportInput extends SdcpWebSocketTransportBaseInput {
+  endpoint: string;
+}
+
+export interface AuthorizedSdcpWebSocketTransportInput extends Omit<
+  SdcpWebSocketTransportBaseInput,
+  "localPrinterId"
+> {
+  activation: AuthorizedSdcpActivation;
+}
+
+export interface SdcpWebSocketConnector {
+  connect(endpoint: string, options: ClientOptions): WebSocket;
 }
 
 export interface SdcpWebSocketTransportView {
@@ -136,6 +155,7 @@ interface TransportState {
   readonly clock: () => number;
   readonly sessionIdFactory: () => string;
   readonly jitter: () => number;
+  readonly connector: SdcpWebSocketConnector;
   readonly usedSessionIds: Set<string>;
   source: DashboardSource;
   lifecycle: Lifecycle;
@@ -171,7 +191,7 @@ function positiveFinite(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value) && value > 0;
 }
 
-function validateEndpoint(input: unknown): string {
+function parseEndpoint(input: unknown): URL {
   if (typeof input !== "string" || input === "" || input !== input.trim()) {
     return configurationError("malformed_endpoint");
   }
@@ -195,9 +215,6 @@ function validateEndpoint(input: unknown): string {
   if (input.includes("?") || endpoint.search !== "") {
     return configurationError("endpoint_query_forbidden");
   }
-  if (endpoint.hostname !== "127.0.0.1") {
-    return configurationError("literal_loopback_required");
-  }
   if (endpoint.port === "") {
     return configurationError("explicit_port_required");
   }
@@ -209,10 +226,35 @@ function validateEndpoint(input: unknown): string {
     return configurationError("unsupported_path");
   }
 
+  return endpoint;
+}
+
+function validateSyntheticLoopbackEndpoint(input: unknown): string {
+  const endpoint = parseEndpoint(input);
+  if (endpoint.hostname !== "127.0.0.1") {
+    return configurationError("literal_loopback_required");
+  }
   const canonical = `ws://127.0.0.1:${endpoint.port}${SUPPORTED_PATH}`;
   if (input !== canonical) {
     return configurationError("malformed_endpoint");
   }
+  return canonical;
+}
+
+function validateAuthorizedEndpoint(input: string): string {
+  const endpoint = parseEndpoint(input);
+  const match = /^(10|172|192)\.(0|[1-9]\d{0,2})\.(0|[1-9]\d{0,2})\.(0|[1-9]\d{0,2})$/u.exec(endpoint.hostname);
+  if (match === null || endpoint.port !== "3030") return configurationError("malformed_endpoint");
+  const first = Number(match[1]);
+  const second = Number(match[2]);
+  const fourth = Number(match[4]);
+  const privateAddress = first === 10 || (first === 172 && second >= 16 && second <= 31) ||
+    (first === 192 && second === 168);
+  if (!privateAddress || fourth === 0 || fourth === 255) {
+    return configurationError("malformed_endpoint");
+  }
+  const canonical = `ws://${endpoint.hostname}:3030${SUPPORTED_PATH}`;
+  if (input !== canonical) return configurationError("malformed_endpoint");
   return canonical;
 }
 
@@ -255,6 +297,14 @@ function defaultScheduler(): SdcpTransportScheduler {
       const timeout = setTimeout(task, delayMs);
       timeout.unref();
       return { cancel: () => clearTimeout(timeout) };
+    }
+  };
+}
+
+function defaultConnector(): SdcpWebSocketConnector {
+  return {
+    connect(endpoint, options) {
+      return new WebSocket(endpoint, options);
     }
   };
 }
@@ -499,7 +549,7 @@ function connect(state: TransportState, reconnecting: boolean): void {
 
   let socket: WebSocket;
   try {
-    socket = new WebSocket(state.endpoint, {
+    socket = state.connector.connect(state.endpoint, {
       followRedirects: false,
       handshakeTimeout: state.limits.connectionTimeoutMs,
       maxPayload: state.limits.maxFrameBytes,
@@ -658,8 +708,9 @@ class InternalSdcpWebSocketTransport implements SdcpWebSocketTransport {
   }
 }
 
-export function createSdcpWebSocketTransport(
-  input: SdcpWebSocketTransportInput
+function createTransport(
+  input: SdcpWebSocketTransportBaseInput,
+  endpoint: string
 ): SdcpWebSocketTransport {
   if (
     typeof input.localPrinterId !== "string" ||
@@ -673,7 +724,7 @@ export function createSdcpWebSocketTransport(
   }
 
   const state: TransportState = {
-    endpoint: validateEndpoint(input.endpoint),
+    endpoint,
     staleAfterMs: input.staleAfterMs,
     reconnect: validateReconnectPolicy(input.reconnect),
     limits: validateLimits(input.limits),
@@ -681,6 +732,7 @@ export function createSdcpWebSocketTransport(
     clock: input.clock ?? Date.now,
     sessionIdFactory: input.sessionIdFactory ?? randomUUID,
     jitter: input.jitter ?? Math.random,
+    connector: input.connector ?? defaultConnector(),
     usedSessionIds: new Set(),
     source: createSdcpDashboardSource({
       localPrinterId: input.localPrinterId,
@@ -701,4 +753,20 @@ export function createSdcpWebSocketTransport(
     stopPromise: undefined
   };
   return new InternalSdcpWebSocketTransport(state);
+}
+
+export function createSyntheticLoopbackSdcpWebSocketTransport(
+  input: SyntheticLoopbackSdcpWebSocketTransportInput
+): SdcpWebSocketTransport {
+  return createTransport(input, validateSyntheticLoopbackEndpoint(input.endpoint));
+}
+
+export function createAuthorizedSdcpWebSocketTransport(
+  input: AuthorizedSdcpWebSocketTransportInput
+): SdcpWebSocketTransport {
+  const authorized = resolveAuthorizedSdcpActivationForTransport(input.activation);
+  return createTransport(
+    { ...input, localPrinterId: authorized.localPrinterId },
+    validateAuthorizedEndpoint(authorized.endpoint)
+  );
 }

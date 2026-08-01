@@ -37,6 +37,12 @@ camera snapshots, timelapses, and detailed telemetry require retention limits.
 The product must report low-disk conditions before accepting new archives or
 print jobs.
 
+The read-only alpha stores its versioned authorization envelope in
+`GOO_BUDDY_DATA_DIR`. Docker Compose mounts `/var/lib/goo-buddy` as a named
+writable volume while retaining a read-only root filesystem. The directory and
+configuration files are enforced as `0700` and `0600`; writes use fsync plus
+atomic rename, and the previous envelope is retained as a recovery backup.
+
 ## Installation paths
 
 1. Docker Compose is the first supported installation path.
@@ -45,10 +51,16 @@ print jobs.
 3. Prebuilt appliance images are deferred until update signing and recovery are
    designed.
 
+The alpha uses the official Node 22 Bookworm slim multi-architecture base. Its
+build stage runs on the builder platform and its no-`RUN` final stage is
+assembled for the requested target platform. The installed production WebSocket
+dependency is pure JavaScript and requires no ARM64 native build. A release
+still requires an actual Raspberry Pi resource, restart, storage, and power-loss
+validation pass.
+
 ## Resource gates
 
 Release validation will measure idle and active memory, CPU during status and
 camera workloads, database size, image size, restart recovery, and power-loss
 safe persistence. Server-side slicing and AI workloads will not run on the Pi in
 the initial product.
-

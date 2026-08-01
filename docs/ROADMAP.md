@@ -13,11 +13,13 @@
 - Raspberry Pi ARM64 packaging and resource gates
 - First-run owner pairing and authenticated LAN access
 - Versioned single-source SDCP configuration and authorization lifecycle (pure
-  policy implemented; persistence, owner authentication, and activation deferred)
+  policy plus atomic local persistence and loopback setup implemented; owner
+  authentication and LAN setup remain deferred)
 - Stable local hostname discovery
 - UDP discovery with manual-IP fallback
 - SDCP v3 WebSocket connection and reconnect state machine (synthetic-loopback
-  boundary implemented; production wiring and physical validation deferred)
+  boundary plus authorization-gated production wiring implemented; physical
+  validation remains explicitly gated)
 - Defensive status/attribute normalization
 - Read-only job, temperature, fan, light, storage, and capability display
 - Synthetic and sanitized replay tests

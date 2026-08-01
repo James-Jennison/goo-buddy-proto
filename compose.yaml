@@ -8,6 +8,9 @@ services:
     environment:
       GOO_BUDDY_HOST: 0.0.0.0
       GOO_BUDDY_PORT: 3080
+      GOO_BUDDY_DATA_DIR: /var/lib/goo-buddy
+    volumes:
+      - goo-buddy-data:/var/lib/goo-buddy
     read_only: true
     tmpfs:
       - /tmp:size=16m,mode=1777
@@ -16,3 +19,5 @@ services:
     cap_drop:
       - ALL
 
+volumes:
+  goo-buddy-data:

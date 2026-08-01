@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
 import type { Server } from "node:http";
 import { createGooBuddyServer } from "../server/app.js";
+import { AtomicConfigurationStore } from "../server/configuration-store.js";
+import { GooBuddyRuntime } from "../server/runtime.js";
+import type { SdcpWebSocketTransport, SdcpWebSocketTransportView } from "../server/sdcp-websocket-transport.js";
 
 function assertSafeHeaders(response: Response, contentType: string): void {
   assert.equal(response.headers.get("content-type"), contentType);
@@ -142,6 +148,7 @@ test("dashboard shell and local assets preserve accessibility and compatibility 
     const assets = [
       ["/app.js", "text/javascript; charset=utf-8"],
       ["/dashboard.js", "text/javascript; charset=utf-8"],
+      ["/settings.js", "text/javascript; charset=utf-8"],
       ["/styles.css", "text/css; charset=utf-8"]
     ] as const;
     const bodies = new Map<string, string>();
@@ -163,4 +170,132 @@ test("dashboard shell and local assets preserve accessibility and compatibility 
       /\.(?:inner|outer)HTML|insertAdjacentHTML|document\.write/
     );
   });
+});
+
+test("loopback setup API enforces CSRF/origin policy and drives the exact read-only lifecycle", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "goo-buddy-http-test-"));
+  let now = Date.parse("2047-03-04T05:06:07.000Z");
+  let started = 0;
+  let stopped = 0;
+  const liveView = {
+    localPrinterId: "centauri-carbon-1",
+    driverId: "elegoo.sdcp-v3",
+    phase: "waiting",
+    connectionState: "connected",
+    freshnessState: "waiting",
+    capabilities: []
+  } satisfies import("../shared/dashboard-source.js").DashboardSourceView;
+  const runtime = await GooBuddyRuntime.create({
+    store: new AtomicConfigurationStore(directory),
+    clock: () => now,
+    confirmationIdFactory: () => "synthetic-http-confirmation-0001",
+    transportFactory: () => ({
+      kind: "sdcp-websocket-transport" as const,
+      start() { started += 1; },
+      async stop() { stopped += 1; },
+      view(): SdcpWebSocketTransportView {
+        return {
+          phase: "waiting",
+          connectionState: "connected",
+          reconnectAttempt: 0,
+          dashboardSourceView: liveView
+        };
+      }
+    } satisfies SdcpWebSocketTransport)
+  });
+  const server = createGooBuddyServer({ runtime, csrfToken: "synthetic-csrf-token" });
+  const baseUrl = await listenOnLoopback(server);
+  const protectedPost = async (path: string, body: unknown, overrides: Record<string, string> = {}) => fetch(
+    `${baseUrl}${path}`,
+    {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        origin: baseUrl,
+        "sec-fetch-site": "same-origin",
+        "x-goo-buddy-csrf": "synthetic-csrf-token",
+        ...overrides
+      },
+      body: JSON.stringify(body)
+    }
+  );
+  try {
+    const setupResponse = await fetch(`${baseUrl}/api/v1/setup`);
+    assert.equal(setupResponse.status, 200);
+    assertSafeHeaders(setupResponse, "application/json; charset=utf-8");
+    const initial = await setupResponse.json() as Record<string, unknown>;
+    assert.equal(initial.csrfToken, "synthetic-csrf-token");
+    assert.doesNotMatch(JSON.stringify(initial), /3030|websocket|sha256|192\.168/u);
+
+    const missingOrigin = await fetch(`${baseUrl}/api/v1/setup/draft`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-goo-buddy-csrf": "synthetic-csrf-token"
+      },
+      body: JSON.stringify({ displayLabel: "Synthetic", ipv4Address: "192.168.90.42" })
+    });
+    assert.equal(missingOrigin.status, 403);
+    assert.deepEqual(await missingOrigin.json(), { error: "request_rejected" });
+
+    const crossOrigin = await protectedPost("/api/v1/setup/draft", {
+      displayLabel: "Synthetic",
+      ipv4Address: "192.168.90.42"
+    }, { origin: "http://malicious.invalid" });
+    assert.equal(crossOrigin.status, 403);
+
+    const arbitraryUrl = await protectedPost("/api/v1/setup/draft", {
+      displayLabel: "Synthetic",
+      ipv4Address: "192.168.90.42",
+      url: "ws://192.168.90.42:3030/websocket"
+    });
+    assert.equal(arbitraryUrl.status, 400);
+    assert.deepEqual(await arbitraryUrl.json(), { error: "invalid_request" });
+
+    const draft = await protectedPost("/api/v1/setup/draft", {
+      displayLabel: "Synthetic Carbon",
+      ipv4Address: "192.168.90.42"
+    });
+    assert.equal(draft.status, 200);
+    assert.equal((await draft.json() as { setup: { authorization: { phase: string } } }).setup.authorization.phase, "draft");
+
+    const preview = await protectedPost("/api/v1/setup/preview", {});
+    const previewBody = await preview.json() as {
+      setup: { pendingConfirmation: { exactEndpoint: { ipv4Address: string; port: number; path: string } } };
+    };
+    assert.equal(previewBody.setup.pendingConfirmation.exactEndpoint.ipv4Address, "192.168.90.42");
+    assert.equal(previewBody.setup.pendingConfirmation.exactEndpoint.port, 3030);
+    assert.equal(previewBody.setup.pendingConfirmation.exactEndpoint.path, "/websocket");
+
+    now += 1_000;
+    const confirmed = await protectedPost("/api/v1/setup/confirm", {});
+    const confirmedText = await confirmed.text();
+    assert.match(confirmedText, /"phase":"authorized"/u);
+    assert.doesNotMatch(confirmedText, /192\.168\.90\.42|3030|websocket|sha256/u);
+    assert.equal((await protectedPost("/api/v1/setup/enable", {})).status, 200);
+    assert.equal(started, 0);
+
+    const live = await protectedPost("/api/v1/setup/mode", { mode: "authorized_printer" });
+    assert.equal(live.status, 200);
+    assert.equal(started, 1);
+    const printers = await fetch(`${baseUrl}/api/v1/printers`);
+    const printerText = await printers.text();
+    assert.match(printerText, /"driverId":"elegoo\.sdcp-v3"/u);
+    assert.match(printerText, /"phase":"waiting"/u);
+    assert.doesNotMatch(printerText, /192\.168\.90\.42|3030|websocket|sha256|confirmation/u);
+    assert.deepEqual(await (await fetch(`${baseUrl}/healthz`)).json(), {
+      status: "ok",
+      mode: "authorized_printer"
+    });
+
+    assert.equal((await protectedPost("/api/v1/setup/revoke", {})).status, 200);
+    assert.equal(stopped, 1);
+    assert.equal((await runtime.printerViews())[0]?.driverId, "simulated.centauri-v1");
+  } finally {
+    await new Promise<void>((resolveClose, reject) => {
+      server.close((error) => error === undefined ? resolveClose() : reject(error));
+    });
+    await runtime.shutdown();
+    await rm(directory, { recursive: true, force: true });
+  }
 });

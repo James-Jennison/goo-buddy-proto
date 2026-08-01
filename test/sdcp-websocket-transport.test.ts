@@ -7,14 +7,26 @@ import { resolve } from "node:path";
 import test from "node:test";
 import WebSocket, { WebSocketServer } from "ws";
 import {
-  createSdcpWebSocketTransport,
+  createAuthorizedSdcpWebSocketTransport,
+  createSyntheticLoopbackSdcpWebSocketTransport,
   SdcpWebSocketTransportConfigurationError,
   type SdcpReconnectPolicy,
   type SdcpScheduledTask,
   type SdcpTransportScheduler,
   type SdcpWebSocketTransport,
-  type SdcpWebSocketTransportInput
+  type SyntheticLoopbackSdcpWebSocketTransportInput
 } from "../server/sdcp-websocket-transport.js";
+import {
+  beginSdcpSourceConfirmation,
+  confirmSdcpSource,
+  createAuthorizedSdcpActivation,
+  createDurableSourceAuthorizationEvidence,
+  createSdcpSourceDraft,
+  createSourceAuthorization,
+  enableSdcpSource,
+  getSdcpOwnerConfirmationPreview
+} from "../server/source-authorization.js";
+import type { SourceAuthorization, SourceAuthorizationTransition } from "../shared/source-authorization.js";
 
 const BASE_TIME_MS = Date.parse("2042-06-07T08:09:10.000Z");
 const LOCAL_PRINTER_ID = "synthetic-stage6-local-printer";
@@ -25,6 +37,44 @@ const DEFAULT_RECONNECT: SdcpReconnectPolicy = {
   maximumDelayMs: 400,
   resetAfterStableMs: 1_000
 };
+
+function acceptAuthorization(transition: SourceAuthorizationTransition): SourceAuthorization {
+  assert.equal(transition.disposition, "accepted");
+  return transition.authorization;
+}
+
+function syntheticAuthorizedActivation() {
+  let authorization = acceptAuthorization(createSdcpSourceDraft(createSourceAuthorization(), {
+    schemaVersion: 1,
+    revision: 1,
+    localPrinterId: LOCAL_PRINTER_ID,
+    displayLabel: "Synthetic Authorized Transport",
+    driverId: "elegoo.sdcp-v3",
+    endpoint: { scheme: "ws", ipv4Address: "192.168.66.42", port: 3030, path: "/websocket" },
+    readOnly: true
+  }));
+  authorization = acceptAuthorization(beginSdcpSourceConfirmation(authorization, {
+    confirmationId: "synthetic-transport-approval-0001",
+    requestedAt: "2042-06-07T08:00:00.000Z",
+    expiresAt: "2042-06-07T08:05:00.000Z"
+  }));
+  const preview = getSdcpOwnerConfirmationPreview(authorization);
+  assert.ok(preview !== undefined);
+  authorization = acceptAuthorization(confirmSdcpSource(authorization, {
+    localPrinterId: LOCAL_PRINTER_ID,
+    configurationRevision: 1,
+    confirmationId: preview.confirmationId,
+    authorizationDigest: preview.authorizationDigest,
+    confirmedAt: "2042-06-07T08:01:00.000Z"
+  }));
+  authorization = acceptAuthorization(enableSdcpSource(authorization));
+  const evidence = createDurableSourceAuthorizationEvidence(authorization);
+  assert.ok(evidence !== undefined);
+  const result = createAuthorizedSdcpActivation(authorization, evidence);
+  assert.equal(result.accepted, true);
+  if (!result.accepted) throw new Error("Synthetic authorization failed");
+  return result.activation;
+}
 
 interface ScheduledEntry {
   id: number;
@@ -183,10 +233,10 @@ async function rejectingUpgradeFixture(redirectLocation?: string): Promise<Rejec
 function transportFor(
   endpoint: string,
   scheduler: ManualScheduler,
-  overrides: Partial<SdcpWebSocketTransportInput> = {}
+  overrides: Partial<SyntheticLoopbackSdcpWebSocketTransportInput> = {}
 ): SdcpWebSocketTransport {
   let sessionNumber = 0;
-  return createSdcpWebSocketTransport({
+  return createSyntheticLoopbackSdcpWebSocketTransport({
     localPrinterId: LOCAL_PRINTER_ID,
     endpoint,
     staleAfterMs: 500,
@@ -297,6 +347,42 @@ test("construction is passive and rejects every non-canonical endpoint without l
       );
     }
     assert.equal(fixture.connections.length, 0);
+  } finally {
+    await stopAndClose(transport, fixture);
+  }
+});
+
+test("authorized transport dials only the capability-bound RFC1918 endpoint through an injected synthetic connector", async () => {
+  const fixture = await syntheticWebSocketFixture();
+  const scheduler = new ManualScheduler();
+  const attemptedEndpoints: string[] = [];
+  const transport = createAuthorizedSdcpWebSocketTransport({
+    activation: syntheticAuthorizedActivation(),
+    staleAfterMs: 500,
+    reconnect: DEFAULT_RECONNECT,
+    scheduler,
+    clock: () => scheduler.nowMs,
+    sessionIdFactory: () => "synthetic-authorized-session-0001",
+    jitter: () => 1,
+    connector: {
+      connect(endpoint, options) {
+        attemptedEndpoints.push(endpoint);
+        return new WebSocket(fixture.endpoint, options);
+      }
+    }
+  });
+  try {
+    assert.equal(fixture.connections.length, 0);
+    transport.start();
+    await waitFor(() => fixture.connections.length === 1, "authorized injected connection");
+    assert.deepEqual(attemptedEndpoints, ["ws://192.168.66.42:3030/websocket"]);
+    const socket = fixture.connections[0] as WebSocket;
+    sendJson(socket, statusMessage());
+    sendJson(socket, attributesMessage());
+    await waitFor(() => transport.view().phase === "ready", "authorized ready view");
+    assert.equal(transport.view().dashboardSourceView.driverId, "elegoo.sdcp-v3");
+    assert.equal(fixture.clientMessages.length, 0);
+    assert.doesNotMatch(JSON.stringify(transport.view()), /192\.168\.66\.42|3030|websocket/u);
   } finally {
     await stopAndClose(transport, fixture);
   }
@@ -705,8 +791,9 @@ test("sanitized views expose no endpoint, raw frame, session ID, or Mainboard id
   }
 });
 
-test("production HTTP remains simulator-only and has no Stage 6 transport import", async () => {
+test("HTTP source projection delegates runtime selection without importing transport internals", async () => {
   const source = await readFile(resolve("server/app.ts"), "utf8");
   assert.doesNotMatch(source, /sdcp-websocket-transport|createSdcpWebSocketTransport/);
   assert.match(source, /createSimulatorDashboardSource/);
+  assert.match(source, /runtime\.printerViews/);
 });

@@ -75,6 +75,47 @@ const FORBIDDEN_FIELD_NAMES = new Set([
   "url",
   "username"
 ]);
+const AUTHORIZATION_REJECTION_REASONS = new Set<SourceAuthorizationRejectionReason>([
+  "configuration_not_an_object",
+  "unknown_configuration_field",
+  "forbidden_configuration_field",
+  "multiple_printers_forbidden",
+  "invalid_schema_version",
+  "invalid_revision",
+  "invalid_local_printer_id",
+  "invalid_display_label",
+  "invalid_driver",
+  "endpoint_not_an_object",
+  "unknown_endpoint_field",
+  "invalid_scheme",
+  "malformed_ipv4_address",
+  "ipv4_mapped_address_forbidden",
+  "unspecified_address_forbidden",
+  "loopback_address_forbidden",
+  "link_local_address_forbidden",
+  "multicast_address_forbidden",
+  "broadcast_address_forbidden",
+  "documentation_address_forbidden",
+  "reserved_address_forbidden",
+  "public_address_forbidden",
+  "invalid_port",
+  "invalid_path",
+  "read_only_required",
+  "illegal_transition",
+  "stale_revision",
+  "invalid_confirmation_id",
+  "invalid_confirmation_timestamp",
+  "invalid_confirmation_window",
+  "unknown_confirmation_field",
+  "confirmation_id_replayed",
+  "cross_printer_confirmation",
+  "confirmation_id_mismatch",
+  "authorization_digest_mismatch",
+  "confirmation_before_request",
+  "confirmation_expired",
+  "approval_integrity_failure",
+  "invalid_quarantine_reason"
+]);
 
 interface ParsedTimestamp {
   readonly iso: string;
@@ -95,6 +136,34 @@ interface Approval {
   readonly confirmedAt: string;
   readonly configurationRevision: number;
 }
+
+export interface PersistedSourceAuthorizationV1 {
+  readonly persistenceVersion: 1;
+  readonly phase: SourceAuthorizationPhase;
+  readonly configuration?: SdcpSourceConfigurationV1;
+  readonly pending?: {
+    readonly confirmationId: string;
+    readonly requestedAt: string;
+    readonly expiresAt: string;
+    readonly authorizationDigest: string;
+  };
+  readonly approval?: {
+    readonly authorizationDigest: string;
+    readonly confirmedAt: string;
+    readonly configurationRevision: number;
+  };
+  readonly consumedConfirmationIds: readonly string[];
+  readonly rejectionReason?: SourceAuthorizationRejectionReason;
+  readonly quarantineReason?: SourceQuarantineReason;
+}
+
+export interface AuthorizedSdcpActivation {
+  readonly kind: "authorized-sdcp-activation";
+}
+
+export type AuthorizedSdcpActivationResult =
+  | { readonly accepted: true; readonly activation: AuthorizedSdcpActivation }
+  | { readonly accepted: false; readonly reason: "source_not_boot_eligible" };
 
 interface InternalAuthorizationState {
   readonly phase: SourceAuthorizationPhase;
@@ -119,12 +188,25 @@ interface ValidationRejected {
 type ValidationResult = ValidationAccepted | ValidationRejected;
 
 const authorizationStates = new WeakMap<InternalSourceAuthorization, InternalAuthorizationState>();
+const activationStates = new WeakMap<
+  InternalAuthorizedSdcpActivation,
+  { readonly localPrinterId: string; readonly endpoint: string }
+>();
 
 class InternalSourceAuthorization implements SourceAuthorization {
   readonly kind = "source-authorization" as const;
 
   constructor(state: InternalAuthorizationState) {
     authorizationStates.set(this, state);
+    Object.freeze(this);
+  }
+}
+
+class InternalAuthorizedSdcpActivation implements AuthorizedSdcpActivation {
+  readonly kind = "authorized-sdcp-activation" as const;
+
+  constructor(state: { readonly localPrinterId: string; readonly endpoint: string }) {
+    activationStates.set(this, Object.freeze({ ...state }));
     Object.freeze(this);
   }
 }
@@ -772,4 +854,243 @@ export function evaluateSdcpSourceBootEligibility(
     });
   }
   return Object.freeze({ eligible: true, phase: "enabled" });
+}
+
+export function createDurableSourceAuthorizationEvidence(
+  authorization: SourceAuthorization
+): DurableSourceAuthorizationEvidenceV1 | undefined {
+  const state = stateFor(authorization);
+  if (
+    state.configuration === undefined ||
+    state.approval === undefined ||
+    !validApproval(state) ||
+    !["authorized", "enabled", "disabled"].includes(state.phase)
+  ) {
+    return undefined;
+  }
+  return Object.freeze({
+    evidenceVersion: DURABLE_EVIDENCE_VERSION,
+    localPrinterId: state.configuration.localPrinterId,
+    configurationRevision: state.configuration.revision,
+    authorizationDigest: state.approval.authorizationDigest
+  });
+}
+
+export function getSdcpSourceConfigurationForOwner(
+  authorization: SourceAuthorization
+): SdcpSourceConfigurationV1 | undefined {
+  const configuration = stateFor(authorization).configuration;
+  return configuration === undefined ? undefined : freezeConfiguration(structuredClone(configuration));
+}
+
+export function createAuthorizedSdcpActivation(
+  authorization: SourceAuthorization,
+  durableEvidence: DurableSourceAuthorizationEvidenceV1 | undefined
+): AuthorizedSdcpActivationResult {
+  const eligibility = evaluateSdcpSourceBootEligibility(authorization, durableEvidence);
+  const state = stateFor(authorization);
+  if (!eligibility.eligible || state.configuration === undefined) {
+    return Object.freeze({ accepted: false, reason: "source_not_boot_eligible" });
+  }
+  return Object.freeze({
+    accepted: true,
+    activation: new InternalAuthorizedSdcpActivation({
+      localPrinterId: state.configuration.localPrinterId,
+      endpoint: canonicalEndpoint(state.configuration)
+    })
+  });
+}
+
+export function resolveAuthorizedSdcpActivationForTransport(
+  activation: AuthorizedSdcpActivation
+): { readonly localPrinterId: string; readonly endpoint: string } {
+  if (!(activation instanceof InternalAuthorizedSdcpActivation)) {
+    throw new TypeError("SDCP activation must be issued by Goo Buddy authorization policy");
+  }
+  const state = activationStates.get(activation);
+  if (state === undefined) throw new TypeError("SDCP activation state is unavailable");
+  return Object.freeze({ ...state });
+}
+
+export function exportSourceAuthorizationPersistence(
+  authorization: SourceAuthorization
+): PersistedSourceAuthorizationV1 {
+  const state = stateFor(authorization);
+  return Object.freeze({
+    persistenceVersion: 1,
+    phase: state.phase,
+    ...(state.configuration !== undefined
+      ? { configuration: freezeConfiguration(structuredClone(state.configuration)) }
+      : {}),
+    ...(state.pending !== undefined
+      ? {
+          pending: Object.freeze({
+            confirmationId: state.pending.confirmationId,
+            requestedAt: state.pending.requestedAt,
+            expiresAt: state.pending.expiresAt,
+            authorizationDigest: state.pending.authorizationDigest
+          })
+        }
+      : {}),
+    ...(state.approval !== undefined ? { approval: Object.freeze({ ...state.approval }) } : {}),
+    consumedConfirmationIds: Object.freeze([...state.consumedConfirmationIds].sort()),
+    ...(state.rejectionReason !== undefined ? { rejectionReason: state.rejectionReason } : {}),
+    ...(state.quarantineReason !== undefined ? { quarantineReason: state.quarantineReason } : {})
+  });
+}
+
+const PERSISTENCE_KEYS = new Set([
+  "approval",
+  "configuration",
+  "consumedConfirmationIds",
+  "pending",
+  "persistenceVersion",
+  "phase",
+  "quarantineReason",
+  "rejectionReason"
+]);
+const PENDING_PERSISTENCE_KEYS = new Set([
+  "authorizationDigest",
+  "confirmationId",
+  "expiresAt",
+  "requestedAt"
+]);
+const APPROVAL_PERSISTENCE_KEYS = new Set([
+  "authorizationDigest",
+  "configurationRevision",
+  "confirmedAt"
+]);
+const AUTHORIZATION_PHASES = new Set<SourceAuthorizationPhase>([
+  "absent",
+  "draft",
+  "pending_confirmation",
+  "authorized",
+  "enabled",
+  "disabled",
+  "revoked",
+  "invalid",
+  "quarantined"
+]);
+
+export function restoreSourceAuthorizationPersistence(
+  input: unknown
+): { readonly accepted: true; readonly authorization: SourceAuthorization } | {
+  readonly accepted: false;
+  readonly reason: "invalid_persisted_authorization";
+} {
+  const fail = () => Object.freeze({
+    accepted: false as const,
+    reason: "invalid_persisted_authorization" as const
+  });
+  if (!isRecord(input) || unknownKey(input, PERSISTENCE_KEYS) || input.persistenceVersion !== 1) {
+    return fail();
+  }
+  if (typeof input.phase !== "string" || !AUTHORIZATION_PHASES.has(input.phase as SourceAuthorizationPhase)) {
+    return fail();
+  }
+  const phase = input.phase as SourceAuthorizationPhase;
+  if (
+    (input.rejectionReason !== undefined &&
+      (typeof input.rejectionReason !== "string" ||
+        !AUTHORIZATION_REJECTION_REASONS.has(input.rejectionReason as SourceAuthorizationRejectionReason))) ||
+    (input.quarantineReason !== undefined &&
+      input.quarantineReason !== "configuration_integrity_failure" &&
+      input.quarantineReason !== "endpoint_policy_failure")
+  ) {
+    return fail();
+  }
+  const configurationValidation = input.configuration === undefined
+    ? undefined
+    : validateConfiguration(input.configuration);
+  if (configurationValidation !== undefined && !configurationValidation.accepted) return fail();
+  const configuration = configurationValidation?.accepted
+    ? configurationValidation.configuration
+    : undefined;
+
+  if (!Array.isArray(input.consumedConfirmationIds)) return fail();
+  const consumed = new Set<string>();
+  for (const identifier of input.consumedConfirmationIds) {
+    if (typeof identifier !== "string" || !CONFIRMATION_ID_PATTERN.test(identifier) || consumed.has(identifier)) {
+      return fail();
+    }
+    consumed.add(identifier);
+  }
+
+  let pending: PendingConfirmation | undefined;
+  if (input.pending !== undefined) {
+    if (!isRecord(input.pending) || unknownKey(input.pending, PENDING_PERSISTENCE_KEYS)) return fail();
+    const requestedAt = parseTimestamp(input.pending.requestedAt);
+    const expiresAt = parseTimestamp(input.pending.expiresAt);
+    if (
+      requestedAt === undefined ||
+      expiresAt === undefined ||
+      expiresAt.milliseconds <= requestedAt.milliseconds ||
+      expiresAt.milliseconds - requestedAt.milliseconds > MAX_CONFIRMATION_WINDOW_MS ||
+      typeof input.pending.confirmationId !== "string" ||
+      !CONFIRMATION_ID_PATTERN.test(input.pending.confirmationId) ||
+      consumed.has(input.pending.confirmationId) ||
+      typeof input.pending.authorizationDigest !== "string" ||
+      configuration === undefined ||
+      input.pending.authorizationDigest !== authorizationDigest(configuration)
+    ) {
+      return fail();
+    }
+    pending = Object.freeze({
+      confirmationId: input.pending.confirmationId,
+      requestedAt: requestedAt.iso,
+      requestedAtMs: requestedAt.milliseconds,
+      expiresAt: expiresAt.iso,
+      expiresAtMs: expiresAt.milliseconds,
+      authorizationDigest: input.pending.authorizationDigest
+    });
+  }
+
+  let approval: Approval | undefined;
+  if (input.approval !== undefined) {
+    if (!isRecord(input.approval) || unknownKey(input.approval, APPROVAL_PERSISTENCE_KEYS)) return fail();
+    const confirmedAt = parseTimestamp(input.approval.confirmedAt);
+    if (
+      confirmedAt === undefined ||
+      configuration === undefined ||
+      input.approval.configurationRevision !== configuration.revision ||
+      input.approval.authorizationDigest !== authorizationDigest(configuration)
+    ) {
+      return fail();
+    }
+    approval = Object.freeze({
+      authorizationDigest: input.approval.authorizationDigest as string,
+      confirmedAt: confirmedAt.iso,
+      configurationRevision: input.approval.configurationRevision as number
+    });
+  }
+
+  const phaseShapeValid =
+    (phase === "absent" && configuration === undefined && pending === undefined && approval === undefined && input.rejectionReason === undefined && input.quarantineReason === undefined) ||
+    (phase === "draft" && configuration !== undefined && pending === undefined && approval === undefined && input.rejectionReason === undefined && input.quarantineReason === undefined) ||
+    (phase === "pending_confirmation" && configuration !== undefined && pending !== undefined && approval === undefined && input.rejectionReason === undefined && input.quarantineReason === undefined) ||
+    (["authorized", "enabled", "disabled"].includes(phase) && configuration !== undefined && pending === undefined && approval !== undefined && input.rejectionReason === undefined && input.quarantineReason === undefined) ||
+    (phase === "revoked" && configuration !== undefined && pending === undefined && approval === undefined && input.rejectionReason === undefined && input.quarantineReason === undefined) ||
+    (phase === "invalid" && pending === undefined && approval === undefined && typeof input.rejectionReason === "string") ||
+    (phase === "quarantined" && pending === undefined && approval === undefined &&
+      (input.quarantineReason === "configuration_integrity_failure" || input.quarantineReason === "endpoint_policy_failure"));
+  if (!phaseShapeValid) return fail();
+
+  const state: InternalAuthorizationState = {
+    phase,
+    configuration,
+    pending,
+    approval,
+    consumedConfirmationIds: consumed,
+    rejectionReason: typeof input.rejectionReason === "string"
+      ? input.rejectionReason as SourceAuthorizationRejectionReason
+      : undefined,
+    quarantineReason: input.quarantineReason === "configuration_integrity_failure" ||
+        input.quarantineReason === "endpoint_policy_failure"
+      ? input.quarantineReason
+      : undefined
+  };
+  if ((phase === "authorized" || phase === "enabled" || phase === "disabled") && !validApproval(state)) {
+    return fail();
+  }
+  return Object.freeze({ accepted: true, authorization: makeAuthorization(state) });
 }

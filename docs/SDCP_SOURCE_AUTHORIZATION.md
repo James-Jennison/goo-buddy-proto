@@ -1,10 +1,9 @@
 # SDCP source configuration and authorization contract
 
-Goal 1, Stage 7 defines a pure policy boundary for exactly one future read-only
-production SDCP printer source. It does not store configuration, authenticate an
-owner, activate an endpoint, open a socket, modify server startup, or contact a
-printer. Production remains deterministic-simulator-only, and the Stage 6
-transport remains restricted to literal loopback fixtures.
+Goal 1, Stage 7 defines the pure policy boundary for exactly one read-only SDCP
+printer source. The first alpha now persists and activates that opaque state
+through separate storage and runtime modules. The policy functions themselves
+remain deterministic and perform no filesystem, clock, UI, or socket behavior.
 
 ## Versioned single-source schema
 
@@ -151,11 +150,12 @@ An enabled state without durable evidence is ineligible. `absent`, `draft`,
 `quarantined` are always ineligible. This defines a future restart gate; Stage 7
 does not make any state durable.
 
-## Explicit exclusions
+## Alpha integration boundary
 
-Stage 7 adds no persistence, filesystem access, environment configuration,
-logging, socket, HTTP, timer, implicit clock, randomness, discovery, endpoint
-activation, transport wiring, command surface, mutation, LAN listener,
-deployment, or physical-printer validation. Storage, owner authentication,
-authenticated LAN UI, configuration UI and persistence, activation, discovery,
-and physical validation remain separately reviewed future gates.
+The alpha's separate store serializes and restores this state, and the separate
+runtime may issue an opaque transport activation only when exact durable boot
+evidence passes this contract. The authorization module itself still adds no
+filesystem, environment, logging, HTTP, timer, implicit clock, randomness,
+discovery, command, mutation, LAN listener, deployment, or physical-printer
+behavior. Owner authentication, authenticated LAN UI, discovery, and physical
+validation remain separately reviewed gates.

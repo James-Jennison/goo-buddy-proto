@@ -6,6 +6,8 @@ import * as authorizationModule from "../server/source-authorization.js";
 import {
   beginSdcpSourceConfirmation,
   confirmSdcpSource,
+  createAuthorizedSdcpActivation,
+  createDurableSourceAuthorizationEvidence,
   createSdcpSourceDraft,
   createSourceAuthorization,
   deleteSdcpSource,
@@ -13,10 +15,13 @@ import {
   editSdcpSourceDraft,
   enableSdcpSource,
   evaluateSdcpSourceBootEligibility,
+  exportSourceAuthorizationPersistence,
   getSdcpOwnerConfirmationPreview,
   getSourceAuthorizationView,
   quarantineSdcpSource,
   recoverSdcpSourceDraft,
+  resolveAuthorizedSdcpActivationForTransport,
+  restoreSourceAuthorizationPersistence,
   revokeSdcpSource
 } from "../server/source-authorization.js";
 import type {
@@ -627,10 +632,75 @@ test("returns defensive state, dashboard-safe views, and separately redacted own
   assert.equal(getSourceAuthorizationView(pendingState).phase, "pending_confirmation");
 });
 
-test("exports only pure authorization operations and leaves production and Stage 6 unchanged", async () => {
+test("round-trips validated persistence and issues an opaque exact-endpoint activation only when eligible", () => {
+  const workflow = authorized();
+  const enabled = accept(enableSdcpSource(workflow.authorization));
+  const evidence = createDurableSourceAuthorizationEvidence(enabled);
+  assert.deepEqual(evidence, workflow.evidence);
+
+  const persisted = exportSourceAuthorizationPersistence(enabled);
+  const restored = restoreSourceAuthorizationPersistence(structuredClone(persisted));
+  assert.equal(restored.accepted, true);
+  if (!restored.accepted) return;
+  assert.deepEqual(getSourceAuthorizationView(restored.authorization), getSourceAuthorizationView(enabled));
+  assert.deepEqual(evaluateSdcpSourceBootEligibility(restored.authorization, evidence), {
+    eligible: true,
+    phase: "enabled"
+  });
+
+  const issued = createAuthorizedSdcpActivation(restored.authorization, evidence);
+  assert.equal(issued.accepted, true);
+  if (!issued.accepted) return;
+  assert.deepEqual(Object.keys(issued.activation), ["kind"]);
+  assert.doesNotMatch(JSON.stringify(issued.activation), /192\.168|3030|websocket|sha256/u);
+  assert.deepEqual(resolveAuthorizedSdcpActivationForTransport(issued.activation), {
+    localPrinterId: "synthetic-stage7-printer",
+    endpoint: "ws://192.168.40.42:3030/websocket"
+  });
+
+  const tampered = structuredClone(persisted) as unknown as Record<string, unknown>;
+  const approval = (tampered.approval ?? {}) as Record<string, unknown>;
+  approval.authorizationDigest = `sha256:${"0".repeat(64)}`;
+  tampered.approval = approval;
+  assert.deepEqual(restoreSourceAuthorizationPersistence(tampered), {
+    accepted: false,
+    reason: "invalid_persisted_authorization"
+  });
+  assert.deepEqual(createAuthorizedSdcpActivation(enabled, {
+    ...workflow.evidence,
+    configurationRevision: 2
+  }), { accepted: false, reason: "source_not_boot_eligible" });
+});
+
+test("round-trips every lifecycle phase through the versioned persistence boundary", () => {
+  for (const phase of [
+    "absent",
+    "draft",
+    "pending_confirmation",
+    "authorized",
+    "enabled",
+    "disabled",
+    "revoked",
+    "invalid",
+    "quarantined"
+  ] as const) {
+    const original = stateAt(phase);
+    const restored = restoreSourceAuthorizationPersistence(
+      structuredClone(exportSourceAuthorizationPersistence(original))
+    );
+    assert.equal(restored.accepted, true, phase);
+    if (restored.accepted) {
+      assert.deepEqual(getSourceAuthorizationView(restored.authorization), getSourceAuthorizationView(original));
+    }
+  }
+});
+
+test("exports only bounded authorization, persistence, and activation operations", async () => {
   assert.deepEqual(Object.keys(authorizationModule).sort(), [
     "beginSdcpSourceConfirmation",
     "confirmSdcpSource",
+    "createAuthorizedSdcpActivation",
+    "createDurableSourceAuthorizationEvidence",
     "createSdcpSourceDraft",
     "createSourceAuthorization",
     "deleteSdcpSource",
@@ -638,21 +708,25 @@ test("exports only pure authorization operations and leaves production and Stage
     "editSdcpSourceDraft",
     "enableSdcpSource",
     "evaluateSdcpSourceBootEligibility",
+    "exportSourceAuthorizationPersistence",
     "getSdcpOwnerConfirmationPreview",
+    "getSdcpSourceConfigurationForOwner",
     "getSourceAuthorizationView",
     "quarantineSdcpSource",
     "recoverSdcpSourceDraft",
+    "resolveAuthorizedSdcpActivationForTransport",
+    "restoreSourceAuthorizationPersistence",
     "revokeSdcpSource"
   ]);
 
   const source = await readFile(resolve("server/source-authorization.ts"), "utf8");
   assert.doesNotMatch(source, /node:(?:fs|http|https|net|dgram)|WebSocket|fetch\s*\(|process\.|setTimeout|setInterval|Date\.now|Math\.random|randomUUID|\.send\s*\(|\.write\s*\(/u);
-  assert.doesNotMatch(source, /export\s+(?:async\s+)?function\s+\w*(?:command|request|mutation|connect|discover|persist|save|load|write|send)/iu);
+  assert.doesNotMatch(source, /export\s+(?:async\s+)?function\s+\w*(?:command|request|mutation|connect|discover|save|load|write|send)/iu);
 
   const productionSource = await readFile(resolve("server/app.ts"), "utf8");
   const transportSource = await readFile(resolve("server/sdcp-websocket-transport.ts"), "utf8");
   assert.doesNotMatch(productionSource, /source-authorization|SdcpSourceAuthorization/u);
-  assert.match(productionSource, /createSimulatorDashboardSource/u);
-  assert.doesNotMatch(transportSource, /source-authorization|192\.168|10\.0\.0\.1/u);
-  assert.match(transportSource, /endpoint\.hostname !== "127\.0\.0\.1"/u);
+  assert.match(productionSource, /runtime\.printerViews/u);
+  assert.match(transportSource, /resolveAuthorizedSdcpActivationForTransport/u);
+  assert.doesNotMatch(transportSource, /\.send\s*\(|Cmd\s*:/u);
 });

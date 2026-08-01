@@ -12,9 +12,9 @@ the production source deterministic-simulator-only.
   assets. No framework, external font, CDN, or image feed is required.
 - The left navigation collapses on desktop and becomes a keyboard-accessible
   menu on smaller screens. Dashboard is the only active destination.
-- Printers, Console, Files, History, CANVAS, Machine, and Settings are visibly
-  unavailable labels, not links or simulated features. Console and Machine are
-  explicitly marked `Planned`.
+- Settings is an active loopback owner-setup destination in the first alpha.
+  Printers, Console, Files, History, CANVAS, and Machine remain unavailable;
+  Console and Machine are explicitly marked `Planned`.
 - Cards reflow from a dense desktop grid to a single-column mobile layout. The
   navigation must not cover content while closed and the page must not overflow
   horizontally.
@@ -76,8 +76,9 @@ provide structure. Focus indicators are visible, status text accompanies color,
 the mobile menu supports Escape, and reduced-motion preferences disable
 non-essential animation.
 
-Stage 5 adds no printer-facing network, discovery, request builder, command,
-mutation, timer, implicit clock, persistence, environment expansion,
-raw-payload logging, physical-printer contact, or synthetic production-state
-selector. `GET /api/v1/printers`, `GET /healthz`, loopback defaults, simulator
-mode, no-store caching, and nosniff headers remain unchanged.
+The first alpha adds local persistence, a protected Settings surface, explicit
+source selection, and authorization-gated read-only SDCP reception. It adds no
+discovery, request builder, command, printer mutation, raw-payload logging,
+physical-printer contact, or synthetic production-state selector.
+`GET /api/v1/printers`, `GET /healthz`, loopback defaults, no-store caching, and
+nosniff headers remain compatible.

@@ -15,11 +15,8 @@ No cloud account is required.
 
 ## Project status
 
-Goal 0 established the architecture and simulator checkpoint. Goal 1 is now
-underway with bounded, read-only SDCP v3 normalization, synthetic observation
-assembly, protocol-neutral dashboard-source adapters, and a simulator-only API
-and responsive dashboard, plus a synthetic-loopback-only WebSocket transport
-boundary and a pure future-source authorization contract. The current tree
+Goal 0 established the architecture and simulator checkpoint. Goal 1 now has a
+first local read-only alpha vertical slice under review. The current tree
 contains:
 
 - a normalized, protocol-neutral printer snapshot contract;
@@ -29,22 +26,25 @@ contains:
   freshness evaluation;
 - defensive, protocol-neutral dashboard views over the simulator and synthetic
   SDCP observations;
-- a read-only loopback HTTP API that returns dashboard-source views from the
-  deterministic simulator;
+- a read-only loopback HTTP API that returns the explicitly selected simulator
+  or authorized SDCP dashboard-source view;
 - a responsive, appliance-style browser dashboard that distinguishes current
   and last-known data, exposes only capability-backed cards, and safely renders
   all source states;
 - an explicitly started and stopped read-only SDCP WebSocket receiver with
-  deterministic reconnect tests against ephemeral `127.0.0.1` fixtures, not
-  wired into production;
+  deterministic reconnect tests and an authorization-gated production
+  activation path;
 - a deterministic, versioned single-source configuration and owner-confirmation
-  lifecycle with RFC1918 policy, digest binding, redacted views, and pure boot
-  eligibility, with no storage or activation; and
+  lifecycle with RFC1918 policy, digest binding, atomic local storage, backup,
+  corruption quarantine, and exact durable boot eligibility;
+- a protected loopback Settings experience for manual IPv4 setup, exact
+  confirmation, enable/disable/revoke, and explicit simulator/live selection;
 - tests that prove simulator, SDCP normalization, observation assembly, and
   transport/dashboard/API surfaces cannot invoke printer controls.
 
-Goal 1 is not complete. Goo Buddy still does **not** discover, connect to, or
-control a physical printer.
+No physical printer has been contacted or validated. Goo Buddy does **not**
+discover printers or expose printer controls, and authenticated LAN access is
+still absent.
 
 ## Compatibility direction
 
@@ -76,6 +76,10 @@ npm run dev
 
 Then open <http://127.0.0.1:3080>.
 
+Configuration defaults to `./data` for native development. Set
+`GOO_BUDDY_DATA_DIR` to an isolated writable directory when testing. Docker
+Compose uses a restricted named volume at `/var/lib/goo-buddy`.
+
 The development server binds to loopback by default. Do not expose an early
 development build to the public internet.
 
@@ -89,6 +93,7 @@ development build to the public internet.
 - [SDCP synthetic observation assembly contract](docs/SDCP_OBSERVATION_ASSEMBLY.md)
 - [SDCP WebSocket transport and reconnect contract](docs/SDCP_WEBSOCKET_TRANSPORT.md)
 - [SDCP source configuration and authorization contract](docs/SDCP_SOURCE_AUTHORIZATION.md)
+- [Read-only Centauri Carbon alpha contract](docs/READ_ONLY_ALPHA.md)
 - [Read-only dashboard source adapter contract](docs/DASHBOARD_SOURCE_ADAPTERS.md)
 - [Read-only dashboard design contract](docs/DASHBOARD_DESIGN.md)
 - [Roadmap](docs/ROADMAP.md)
@@ -99,12 +104,11 @@ development build to the public internet.
 - Raspberry Pi 5 with 4 GB RAM recommended
 - Raspberry Pi 4 with 2 GB RAM supported as the baseline target
 - 64-bit Raspberry Pi OS Lite
-- ARM64 container image and native `systemd` package planned
+- Node 22 multi-architecture container build with a writable configuration volume
 - SSD recommended for long-term history, G-code archives, and timelapses
 
-The current simulator checkpoint binds to loopback only. Authenticated LAN access
-and first-run pairing must land before a physical-printer build is exposed to
-other devices.
+The user-facing port remains host-loopback-only. Authenticated LAN access and
+first-run pairing must land before the dashboard is exposed to other devices.
 
 ## License
 
